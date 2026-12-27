@@ -207,7 +207,8 @@
             border: 3px solid rgba(103, 232, 249, 0.65);
             box-shadow: 0 4px 0 #050314, 0 0 18px rgba(34, 211, 238, 0.28);
             backdrop-filter: blur(8px);
-            max-width: min(74vw, 310px);
+            max-width: min(calc(100vw - 88px), 310px);
+            touch-action: manipulation;
         }
 
         .cd-title-trigger {
@@ -216,6 +217,10 @@
             border-radius: 8px;
             min-width: 0;
             flex: 1;
+            text-align: left;
+            background: transparent;
+            border: 0;
+            touch-action: manipulation;
             transition: background 0.18s ease;
         }
         .cd-title-trigger:hover {
@@ -272,6 +277,7 @@
             transform-style: preserve-3d;
             transform: rotateX(10deg) rotateY(-8deg);
             cursor: pointer;
+            touch-action: manipulation;
             overflow: visible;
             display: flex;
             align-items: center;
@@ -439,6 +445,12 @@
             align-items: flex-start;
             flex-direction: row-reverse;
             gap: 8px;
+            pointer-events: none; /* 收合時不阻擋上方光碟機的手機觸控點擊 */
+        }
+
+        .nav-container > button {
+            pointer-events: auto;
+            touch-action: manipulation;
         }
 
         .nav-drawer {
@@ -855,7 +867,7 @@
                 aria-label="播放或暫停音樂">
                 ▶
             </button>
-            <div id="cdTitleTrigger" class="cd-title-trigger" title="滑鼠停留或點擊彈出 3D 光碟機">
+            <button id="cdTitleTrigger" type="button" class="cd-title-trigger" title="滑鼠停留或點擊彈出 3D 光碟機" aria-label="展開或收合 3D 光碟機">
                 <div class="text-[9px] text-cyan-300 font-pixel-en leading-none flex items-center gap-1.5">
                     <span id="miniStatusDot" class="inline-block w-2 h-2 rounded-full bg-slate-500"></span>
                     <span id="miniStatusText">PAUSED</span>
@@ -863,20 +875,19 @@
                 <div id="miniSongTitle" class="text-xs sm:text-sm font-bold text-white truncate mt-0.5 leading-tight">
                     Wait for you (기다릴게)
                 </div>
-            </div>
+            </button>
         </div>
 
-        <!-- 彈出式 3D 半透明方型光碟機（absolute 不撐大感應區） -->
+        <!-- 彈出式 3D 半透明壓克力光碟機與上下滑動選歌抽屜 -->
         <div id="cdPopupLayer" class="cd-popup-layer">
             <div class="cd-deck-stage">
-                <!-- 點擊掀蓋 3D 半透明方型壓克力光碟機 -->
-                <div id="cdDeckBody" class="cd-deck-body" onclick="toggleCdLid()" title="點擊打開光碟機換歌">
+                <!-- 3D 方型半透明光碟機本體（點擊掀開壓克力上蓋與選歌清單） -->
+                <div class="cd-deck-body" onclick="toggleCdLid()" role="button" tabindex="0" aria-label="開啟或關閉光碟機上蓋與歌單">
                     <span class="cd-screw cd-screw-tl"></span>
                     <span class="cd-screw cd-screw-tr"></span>
                     <span class="cd-screw cd-screw-bl"></span>
                     <span class="cd-screw cd-screw-br"></span>
 
-                    <!-- 光碟槽與滿版原圖光碟 -->
                     <div class="cd-disc-bay">
                         <div id="cdDiscEl" class="cd-disc">
                             <img id="activeDiscImg"
@@ -890,47 +901,61 @@
                         <div class="cd-spindle"></div>
                     </div>
 
-                    <!-- 半透明壓克力上蓋 -->
+                    <!-- 半透明壓克力掀蓋 -->
                     <div class="cd-lid">
-                        <div class="flex items-center justify-between text-[8px] font-pixel-en text-white/95 drop-shadow">
-                            <span>PLAVE CD</span>
+                        <div class="flex items-center justify-between text-[9px] font-pixel-en text-white/90">
+                            <span>PLAVE DISC</span>
                             <span id="cdLidHint" class="text-cyan-200">OPEN ▾</span>
                         </div>
-                        <div class="flex items-center justify-between text-[9px] text-white/95 drop-shadow">
-                            <span id="deckAlbumTag" class="truncate max-w-[130px] font-bold">ASTERUM</span>
-                            <span id="deckKindBadge" class="px-1.5 py-0.5 rounded bg-slate-950/60 border border-cyan-300/70 text-[8px]">MV</span>
+                        <div class="flex items-center justify-between text-[8px] font-pixel-en text-white/75">
+                            <span>A TO T</span>
+                            <span>AUTO NEXT</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- 精簡曲目列與上下滑動選歌抽屜 -->
+                <!-- 精簡播放控制與上下滑動選歌抽屜 -->
                 <div class="cd-control-card">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <div id="deckSongTitle" class="text-xs font-bold text-white truncate">Wait for you (기다릴게)</div>
-                            <div id="audioNotice" class="text-[10px] text-cyan-200/80 truncate">官方 YT 音源・播完自動接續下一首</div>
+                            <div id="deckAlbumTag" class="text-[10px] text-purple-200 truncate mt-0.5">ASTERUM</div>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="prevSong()" title="上一首"
-                                class="w-6 h-6 rounded-md bg-slate-900 border border-cyan-400/50 text-cyan-200 text-[10px] hover:bg-cyan-500/25 transition">⏮</button>
-                            <button type="button" onclick="nextSong(true)" title="下一首"
-                                class="w-6 h-6 rounded-md bg-slate-900 border border-cyan-400/50 text-cyan-200 text-[10px] hover:bg-cyan-500/25 transition">⏭</button>
-                            <a id="deckMvLink" href="https://www.youtube.com/watch?v=cFm8fTRW_so" target="_blank" rel="noopener noreferrer" title="開啟官方 MV"
-                               class="px-1.5 h-6 inline-flex items-center rounded-md bg-red-500/25 border border-red-400/70 text-red-100 text-[9px] hover:bg-red-500/40 transition">
-                                MV↗
-                            </a>
-                            <button type="button" id="closeCdDockBtn" onclick="closeCdDock()" title="收合光碟機"
-                                class="w-6 h-6 rounded-md bg-slate-900 border border-pink-400/60 text-pink-200 text-[10px] hover:bg-pink-500/25 transition">✕</button>
-                        </div>
+                        <span id="deckKindBadge" class="shrink-0 text-[9px] font-pixel-en px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-300/60 text-cyan-200">MV</span>
                     </div>
 
-                    <!-- 上下滑動選歌抽屜（開蓋展開） -->
-                    <div id="cdSongDrawer" class="cd-song-drawer">
-                        <div class="flex items-center justify-between text-[10px] text-pink-200 mb-1.5 pt-2 border-t border-white/15">
-                            <span>上下滑動選歌（<span id="playableCountLabel">0</span> 首）</span>
-                            <button type="button" onclick="toggleCdLid()" class="text-cyan-300 hover:text-white underline">收合</button>
+                    <div class="flex items-center justify-between gap-1.5 mt-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="prevSong()" aria-label="上一首"
+                                class="w-8 h-8 rounded-lg bg-slate-900 border-2 border-white/30 text-white text-xs hover:border-cyan-300 hover:bg-cyan-500/20 transition">
+                                ⏮
+                            </button>
+                            <button type="button" onclick="nextSong(true)" aria-label="下一首"
+                                class="w-8 h-8 rounded-lg bg-slate-900 border-2 border-white/30 text-white text-xs hover:border-cyan-300 hover:bg-cyan-500/20 transition">
+                                ⏭
+                            </button>
+                            <button type="button" onclick="toggleCdLid()"
+                                class="px-2.5 h-8 rounded-lg bg-purple-500/30 border-2 border-purple-300/70 text-purple-100 text-[11px] font-bold hover:bg-purple-500/50 transition">
+                                選歌
+                            </button>
                         </div>
-                        <div id="cdSongList" class="max-h-[205px] overflow-y-auto pixel-scroll pr-1 space-y-1.5">
+                        <a id="deckMvLink" href="https://www.youtube.com/watch?v=cFm8fTRW_so" target="_blank" rel="noopener noreferrer"
+                           class="px-2.5 h-8 rounded-lg bg-pink-500/25 border-2 border-pink-300/70 text-pink-100 text-[10px] font-pixel-en inline-flex items-center hover:bg-pink-500/45 transition">
+                            MV ↗
+                        </a>
+                    </div>
+
+                    <div id="audioNotice" class="text-[10px] text-cyan-200/90 mt-2 truncate">
+                        點擊播放鍵或光碟機選擇官方曲目
+                    </div>
+
+                    <!-- 上下滑動歌單抽屜 -->
+                    <div class="cd-song-drawer">
+                        <div class="flex items-center justify-between text-[10px] text-slate-300 pb-1.5 border-b border-white/15 mb-2">
+                            <span>官方可播清單</span>
+                            <span>共 <strong id="playableCountLabel" class="text-cyan-300">0</strong> 首</span>
+                        </div>
+                        <div id="cdSongList" class="space-y-1.5 max-h-[195px] overflow-y-auto pixel-scroll pr-1">
                             <!-- 由 JavaScript 動態填入 -->
                         </div>
                     </div>
@@ -940,34 +965,29 @@
     </div>
 
     <!-- ===================================================================
-         右上角：隱藏式動態導覽列（點擊按鈕向左展開）
+         右上角：隱藏式動態導覽列（點擊按鈕向左滑出）
          =================================================================== -->
-    <nav id="navContainer" class="nav-container" aria-label="主導覽列">
-        <button id="navToggleBtn" type="button" onclick="toggleNav()"
-            class="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-pink-500/90 to-purple-600/90 border-3 border-white text-white text-xl font-bold shadow-[0_4px_0_#050314] hover:brightness-110 active:translate-y-0.5 transition flex items-center justify-center"
-            aria-label="展開或收合導覽選單">
+    <nav id="navContainer" class="nav-container" aria-label="主導覽選單">
+        <button type="button" onclick="toggleNav()" aria-label="開啟或關閉導覽選單"
+            class="w-12 h-12 shrink-0 rounded-2xl bg-slate-950/90 border-3 border-pink-400/80 text-white text-xl font-bold shadow-[0_4px_0_#050314,0_0_18px_rgba(244,114,182,0.35)] hover:brightness-110 active:translate-y-0.5 transition flex items-center justify-center">
             <span id="navToggleIcon">☰</span>
         </button>
 
-        <div id="navDrawer" class="nav-drawer">
+        <div class="nav-drawer">
             <button type="button" data-page="home" onclick="navigateTo('home')"
-                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
-                介紹
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white">
+                首頁
             </button>
             <button type="button" data-page="members" onclick="navigateTo('members')"
-                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white">
                 成員介紹
             </button>
-            <a href="https://www.youtube.com/@plave_official" target="_blank" rel="noopener noreferrer"
-                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-red-200 border-red-400/50 hover:bg-red-500/25 whitespace-nowrap">
-                官方 YT ↗
-            </a>
             <button type="button" data-page="collection" onclick="navigateTo('collection')"
-                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white">
                 小卡圖鑑
             </button>
             <button type="button" data-page="achievements" onclick="navigateTo('achievements')"
-                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white">
                 成就
             </button>
         </div>
@@ -1607,7 +1627,7 @@
                 isFan: false,
                 point1: '主舞、高音擔當',
                 point2: 'MMMM:咪姆',
-                point3: '個子矮但跳舞實力強大，偶爾會忽然發出雄鹿吼，專業有氣勢這就是我們的蔡代表'
+                point3: '個子矮但跳舞實力強大，偶爾會忽然發出雄鹿吼，專業有氣勢這就是我們的菜代表'
             },
             {
                 id: 'eunho',
@@ -1792,8 +1812,8 @@
                 weight: 3,
                 isVideoCategory: true,
                 files: [
-                    '嘟嘟之痛.mp4',
-                    '噠噠Mouth.mp4'
+                    '嘟嘟之痛.mov',
+                    '噠噠Mouth.mov'
                 ]
             }
         ];
@@ -2377,7 +2397,7 @@
         }
 
         /* =====================================================================
-           8. 光碟機縮小感應區彈出與開蓋控制
+           8. 3D 光碟機感應彈出、掀蓋與上下滑動選歌抽屜控制
            ===================================================================== */
         let cdHoverTimer = null;
         let cdLeaveTimer = null;
@@ -2388,110 +2408,194 @@
             const popupLayer = document.getElementById('cdPopupLayer');
             if (!dock || !titleTrigger || !popupLayer) return;
 
-            const scheduleOpen = () => {
+            const scheduleOpen = (e) => {
+                // 僅桌機滑鼠懸停才自動彈出，避免手機觸控與 click 衝突
+                if (e && e.pointerType && e.pointerType !== 'mouse') return;
                 clearTimeout(cdLeaveTimer);
-                if (dock.classList.contains('is-hovered') || appState.cdPinned) return;
                 clearTimeout(cdHoverTimer);
-                // 僅於歌名區停留 180ms 才彈出，避免滑過左上角誤觸
                 cdHoverTimer = setTimeout(() => {
                     dock.classList.add('is-hovered');
                 }, 180);
             };
 
-            const scheduleClose = () => {
+            const cancelLeave = (e) => {
+                if (e && e.pointerType && e.pointerType !== 'mouse') return;
+                clearTimeout(cdLeaveTimer);
+            };
+
+            const scheduleClose = (e) => {
+                if (e && e.pointerType && e.pointerType !== 'mouse') return;
                 clearTimeout(cdHoverTimer);
-                if (appState.cdPinned || appState.cdLidOpen) return;
                 clearTimeout(cdLeaveTimer);
                 cdLeaveTimer = setTimeout(() => {
-                    dock.classList.remove('is-hovered');
+                    if (!appState.cdPinned && !appState.cdLidOpen) {
+                        dock.classList.remove('is-hovered');
+                    }
                 }, 260);
             };
 
-            titleTrigger.addEventListener('mouseenter', scheduleOpen);
-            titleTrigger.addEventListener('mouseleave', scheduleClose);
-            popupLayer.addEventListener('mouseenter', () => {
-                clearTimeout(cdLeaveTimer);
-            });
-            popupLayer.addEventListener('mouseleave', scheduleClose);
+            titleTrigger.addEventListener('pointerenter', scheduleOpen);
+            titleTrigger.addEventListener('pointerleave', scheduleClose);
+            popupLayer.addEventListener('pointerenter', cancelLeave);
+            popupLayer.addEventListener('pointerleave', scheduleClose);
 
-            // 點擊歌名區切換釘選（方便手機與平板操作）
+            // 點擊歌名區固定展開或收合 3D 光碟機（手機與桌機皆可直接點擊）
             titleTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 playSfx('click');
-                appState.cdPinned = !appState.cdPinned;
-                if (appState.cdPinned) {
-                    dock.classList.add('is-pinned', 'is-hovered');
+                clearTimeout(cdHoverTimer);
+                clearTimeout(cdLeaveTimer);
+                const currentlyOpen = appState.cdPinned || appState.cdLidOpen || dock.classList.contains('is-hovered');
+                if (currentlyOpen && appState.cdPinned) {
+                    closeCdDock();
                 } else {
-                    appState.cdLidOpen = false;
-                    dock.classList.remove('is-pinned', 'is-hovered', 'is-lid-open');
-                    const hint = document.getElementById('cdLidHint');
-                    if (hint) hint.textContent = 'OPEN ▾';
+                    closeNav();
+                    appState.cdPinned = true;
+                    dock.classList.add('is-pinned');
+                    dock.classList.remove('is-hovered');
                 }
             });
         }
 
         function toggleCdLid() {
             const dock = document.getElementById('cdDock');
-            const hint = document.getElementById('cdLidHint');
+            const lidHint = document.getElementById('cdLidHint');
             if (!dock) return;
-            playSfx('open');
             appState.cdLidOpen = !appState.cdLidOpen;
             if (appState.cdLidOpen) {
                 appState.cdPinned = true;
-                dock.classList.add('is-lid-open', 'is-pinned', 'is-hovered');
-                if (hint) hint.textContent = 'CLOSE ▴';
+                dock.classList.add('is-pinned');
+                playSfx('open');
             } else {
-                dock.classList.remove('is-lid-open');
-                if (hint) hint.textContent = 'OPEN ▾';
+                playSfx('click');
             }
+            dock.classList.toggle('is-lid-open', appState.cdLidOpen);
+            if (lidHint) lidHint.textContent = appState.cdLidOpen ? 'CLOSE ▴' : 'OPEN ▾';
         }
 
         function closeCdDock() {
             const dock = document.getElementById('cdDock');
-            const hint = document.getElementById('cdLidHint');
+            const lidHint = document.getElementById('cdLidHint');
+            clearTimeout(cdHoverTimer);
+            clearTimeout(cdLeaveTimer);
             appState.cdPinned = false;
             appState.cdLidOpen = false;
-            if (dock) dock.classList.remove('is-pinned', 'is-hovered', 'is-lid-open');
-            if (hint) hint.textContent = 'OPEN ▾';
+            if (dock) {
+                dock.classList.remove('is-hovered', 'is-pinned', 'is-lid-open');
+            }
+            if (lidHint) lidHint.textContent = 'OPEN ▾';
         }
 
         function renderCdSongList() {
-            const list = document.getElementById('cdSongList');
-            const countLabel = document.getElementById('playableCountLabel');
-            if (!list) return;
+            const listEl = document.getElementById('cdSongList');
+            const countEl = document.getElementById('playableCountLabel');
+            if (countEl) {
+                const availCount = SONGS.filter(s => !unplayableVideoIds.has(s.videoId)).length;
+                countEl.textContent = String(availCount);
+            }
+            if (!listEl) return;
 
-            const playableCount = SONGS.filter(s => !unplayableVideoIds.has(s.videoId)).length;
-            if (countLabel) countLabel.textContent = String(playableCount);
-
-            list.innerHTML = SONGS.map((song, idx) => {
-                if (unplayableVideoIds.has(song.videoId)) return '';
+            listEl.innerHTML = SONGS.map((song, idx) => {
                 const isActive = idx === appState.currentSongIndex;
-                const thumbVid = song.coverVid || song.videoId;
+                const isBlocked = unplayableVideoIds.has(song.videoId);
                 return `
-                    <button type="button" onclick="selectSong(${idx}, true)"
-                        class="w-full flex items-center gap-2.5 p-2 rounded-xl border-2 text-left transition ${
+                    <button type="button" onclick="event.stopPropagation(); selectSong(${idx}, true)"
+                        class="w-full text-left px-2.5 py-2 rounded-xl border-2 transition flex items-center justify-between gap-2 ${
                             isActive
-                                ? 'bg-cyan-500/25 border-cyan-300 text-white'
-                                : 'bg-slate-950/70 border-white/15 text-slate-200 hover:border-pink-400/70 hover:bg-purple-900/40'
-                        }">
-                        <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden border-2" style="border-color:${song.color};">
-                            <img src="${getThumbUrl(thumbVid, 'maxres')}"
-                                 data-vid="${thumbVid}" data-stage="maxres"
-                                 onload="handleThumbLoad(this)" onerror="handleThumbError(this)"
-                                 alt="${song.title}" class="cover-bleed-img">
-                        </div>
+                                ? 'bg-cyan-500/25 border-cyan-300 text-white shadow-[0_0_12px_rgba(34,211,238,0.28)]'
+                                : 'bg-slate-900/75 border-white/10 text-slate-200 hover:border-purple-300/60 hover:bg-purple-500/15'
+                        } ${isBlocked ? 'opacity-45' : ''}">
                         <div class="min-w-0 flex-1">
-                            <div class="text-xs font-bold truncate">${isActive && appState.isPlaying ? '♪ ' : ''}${song.title}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${song.albumTitle}</div>
+                            <div class="text-xs font-bold truncate flex items-center gap-1.5">
+                                <span class="text-[10px] font-pixel-en text-cyan-300">${String(idx + 1).padStart(2, '0')}</span>
+                                <span class="truncate">${escapeHtml(song.title)}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(song.albumTitle)}</div>
                         </div>
-                        <span class="shrink-0 text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-white/20 text-cyan-200">${song.kind}</span>
+                        <span class="shrink-0 text-[9px] font-pixel-en px-1.5 py-0.5 rounded ${
+                            isActive
+                                ? 'bg-cyan-400 text-slate-950 font-bold'
+                                : 'bg-slate-800 text-cyan-200 border border-white/15'
+                        }">
+                            ${isActive && appState.isPlaying ? '♫' : escapeHtml(song.kind)}
+                        </span>
                     </button>
                 `;
             }).join('');
         }
 
         /* =====================================================================
-           9. 首頁雙欄「專輯」翻頁（左專輯＋左右箭頭、右收錄曲）
+           9. 右上角隱藏動態導覽列與分頁切換
+           ===================================================================== */
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toggleNav() {
+            const nav = document.getElementById('navContainer');
+            const icon = document.getElementById('navToggleIcon');
+            if (!nav) return;
+            playSfx('click');
+            appState.navOpen = !appState.navOpen;
+            if (appState.navOpen) {
+                closeCdDock();
+            }
+            nav.classList.toggle('is-open', appState.navOpen);
+            if (icon) icon.textContent = appState.navOpen ? '✕' : '☰';
+        }
+
+        function closeNav() {
+            const nav = document.getElementById('navContainer');
+            const icon = document.getElementById('navToggleIcon');
+            appState.navOpen = false;
+            if (nav) nav.classList.remove('is-open');
+            if (icon) icon.textContent = '☰';
+        }
+
+        function updateNavActiveState(pageId) {
+            document.querySelectorAll('.nav-link-btn').forEach((btn) => {
+                const active = btn.dataset.page === pageId;
+                btn.classList.toggle('bg-gradient-to-r', active);
+                btn.classList.toggle('from-pink-500', active);
+                btn.classList.toggle('to-purple-500', active);
+                btn.classList.toggle('border-white', active);
+            });
+        }
+
+        function navigateTo(pageId) {
+            playSfx('click');
+            pauseAllCardVideos();
+            closeNav();
+
+            document.querySelectorAll('.page-view').forEach((sec) => {
+                sec.classList.toggle('is-active', sec.id === `page-${pageId}`);
+            });
+
+            updateNavActiveState(pageId);
+
+            const fab = document.getElementById('homeGachaFab');
+            if (fab) {
+                fab.classList.toggle('hidden', pageId !== 'home');
+            }
+
+            if (pageId === 'collection') {
+                renderCollection();
+            } else if (pageId === 'achievements') {
+                renderAchievements();
+            } else if (pageId === 'members') {
+                renderMembers();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =====================================================================
+           10. 首頁「專輯」雙欄區塊（左邊專輯翻頁、右邊收錄曲目）
            ===================================================================== */
         function stepAlbum(delta) {
             playSfx('click');
@@ -2499,15 +2603,12 @@
             renderHomeDiscography();
         }
 
-        function jumpToAlbum(idx) {
-            playSfx('click');
-            appState.currentAlbumIndex = idx;
-            renderHomeDiscography();
-        }
-
-        function playSongByVideoId(vid) {
-            const idx = SONGS.findIndex(s => s.videoId === vid);
-            if (idx >= 0) {
+        function playTrackByVideoId(videoId) {
+            const idx = SONGS.findIndex(s => s.videoId === videoId);
+            if (idx < 0) return;
+            if (idx === appState.currentSongIndex && appState.isPlaying) {
+                togglePlayPause();
+            } else {
                 selectSong(idx, true);
             }
         }
@@ -2515,97 +2616,112 @@
         function renderHomeDiscography() {
             const grid = document.getElementById('discographyGrid');
             const counter = document.getElementById('albumCounterText');
-            if (!grid) return;
-
             const album = ALBUMS[appState.currentAlbumIndex];
-            if (!album) return;
-            if (counter) counter.textContent = `${appState.currentAlbumIndex + 1} / ${ALBUMS.length}`;
+            if (!grid || !album) return;
 
-            const curSong = SONGS[appState.currentSongIndex];
+            if (counter) {
+                counter.textContent = `${appState.currentAlbumIndex + 1} / ${ALBUMS.length}`;
+            }
 
-            const dotsHtml = ALBUMS.map((a, i) => `
-                <button type="button" onclick="jumpToAlbum(${i})" title="${a.title}"
-                    class="h-2.5 rounded-full transition-all ${
-                        i === appState.currentAlbumIndex
-                            ? 'w-6 bg-cyan-300 shadow-[0_0_8px_#67e8f9]'
-                            : 'w-2.5 bg-slate-600 hover:bg-pink-300'
-                    }"></button>
-            `).join('');
+            const activeSong = SONGS[appState.currentSongIndex];
+            const tracksHtml = album.tracks.map((track, idx) => {
+                const isCurrent = track.playable && activeSong && activeSong.videoId === track.videoId;
+                const isPlayingNow = isCurrent && appState.isPlaying;
+                const isBlocked = track.playable && unplayableVideoIds.has(track.videoId);
 
-            const tracksHtml = album.tracks.map((tr, i) => {
-                const isActuallyPlayable = tr.playable && tr.videoId && !unplayableVideoIds.has(tr.videoId);
-                const isCurrent = isActuallyPlayable && curSong && curSong.videoId === tr.videoId;
+                if (track.playable) {
+                    return `
+                        <button type="button" onclick="playTrackByVideoId('${track.videoId}')"
+                            class="w-full text-left px-4 py-3 rounded-xl border-2 transition flex items-center justify-between gap-3 ${
+                                isCurrent
+                                    ? 'bg-cyan-500/20 border-cyan-300 text-white shadow-[0_0_16px_rgba(34,211,238,0.22)]'
+                                    : 'bg-slate-950/65 border-white/15 text-slate-100 hover:border-cyan-300/70 hover:bg-cyan-500/10'
+                            } ${isBlocked ? 'opacity-50' : ''}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center font-bold text-xs border-2 ${
+                                    isPlayingNow
+                                        ? 'bg-cyan-400 text-slate-950 border-white'
+                                        : 'bg-slate-900 text-cyan-300 border-cyan-400/50'
+                                }">
+                                    ${isPlayingNow ? '⏸' : '▶'}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold truncate">
+                                        <span class="text-xs font-pixel-en text-slate-400 mr-1.5">${String(idx + 1).padStart(2, '0')}</span>
+                                        ${escapeHtml(track.title)}
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="shrink-0 text-[10px] font-pixel-en px-2 py-1 rounded-md bg-purple-500/25 border border-purple-300/50 text-purple-200">
+                                ${escapeHtml(track.kind || 'MV')}
+                            </span>
+                        </button>
+                    `;
+                }
+
                 return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 transition ${
-                        isCurrent
-                            ? 'bg-cyan-500/20 border-cyan-300 text-white'
-                            : 'bg-slate-950/65 border-white/15 text-slate-200'
-                    }">
+                    <div class="w-full px-4 py-3 rounded-xl border-2 border-white/10 bg-slate-950/40 text-slate-400 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="font-pixel-en text-[10px] w-5 shrink-0 text-slate-400">0${i + 1}</span>
-                            <div class="min-w-0">
-                                <div class="text-sm font-bold truncate">${tr.title}</div>
-                                <div class="text-[10px] text-slate-400">${isActuallyPlayable ? tr.kind + ' ・可於光碟機播放' : '專輯收錄曲'}</div>
+                            <span class="w-8 h-8 shrink-0 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center text-xs text-slate-500">
+                                ♪
+                            </span>
+                            <div class="text-sm truncate">
+                                <span class="text-xs font-pixel-en text-slate-500 mr-1.5">${String(idx + 1).padStart(2, '0')}</span>
+                                ${escapeHtml(track.title)}
                             </div>
                         </div>
-                        ${isActuallyPlayable ? `
-                            <button type="button" onclick="playSongByVideoId('${tr.videoId}')"
-                                class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition ${
-                                    isCurrent
-                                        ? 'bg-cyan-400 text-slate-950 border-white'
-                                        : 'bg-purple-500/30 border-cyan-300/60 text-cyan-100 hover:bg-cyan-400 hover:text-slate-950'
-                                }">
-                                ${isCurrent && appState.isPlaying ? '播放中 ♪' : '▶ 播放'}
-                            </button>
-                        ` : `
-                            <span class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 border border-slate-600 text-slate-300">
-                                收錄曲
-                            </span>
-                        `}
+                        <span class="shrink-0 text-[10px] px-2 py-0.5 rounded bg-slate-900/80 border border-white/10 text-slate-500">
+                            收錄曲
+                        </span>
                     </div>
                 `;
             }).join('');
 
             grid.innerHTML = `
-                <!-- 左欄：當前專輯大封面與左右箭頭翻頁 -->
+                <!-- 左欄：專輯封面與左右翻頁 -->
                 <div class="lg:col-span-5 flex flex-col items-center gap-4">
-                    <div class="flex items-center justify-center gap-2 sm:gap-3 w-full">
-                        <button type="button" onclick="stepAlbum(-1)" aria-label="上一張專輯"
-                            class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-slate-900 border-2 border-cyan-300/70 text-cyan-200 font-bold hover:bg-cyan-500/25 active:scale-95 transition">
-                            ◀
-                        </button>
-
-                        <div class="relative w-full max-w-[270px] aspect-square rounded-2xl overflow-hidden border-4 shadow-xl"
-                             style="border-color:${album.color}; box-shadow:0 0 24px ${album.color}44;">
-                            <img src="${getThumbUrl(album.coverVid, 'maxres')}"
-                                 data-vid="${album.coverVid}" data-stage="maxres"
-                                 onload="handleThumbLoad(this)" onerror="handleThumbError(this)"
-                                 alt="${album.title}" class="cover-bleed-img">
+                    <div class="w-full max-w-sm rounded-2xl overflow-hidden border-3 shadow-[0_8px_0_#050314,0_0_24px_rgba(34,211,238,0.2)] aspect-video bg-slate-950 relative"
+                         style="border-color: ${album.color}">
+                        <img src="${getThumbUrl(album.coverVid, 'maxres')}"
+                             data-vid="${album.coverVid}"
+                             data-stage="maxres"
+                             alt="${escapeHtml(album.title)}"
+                             onload="handleThumbLoad(this)"
+                             onerror="handleThumbError(this)"
+                             class="cover-bleed-img">
+                        <div class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-slate-950/85 border border-white/25 text-[10px] font-pixel-en text-cyan-200">
+                            ${escapeHtml(album.release)}
                         </div>
+                    </div>
 
-                        <button type="button" onclick="stepAlbum(1)" aria-label="下一張專輯"
-                            class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-slate-900 border-2 border-cyan-300/70 text-cyan-200 font-bold hover:bg-cyan-500/25 active:scale-95 transition">
-                            ▶
+                    <div class="text-center space-y-1 w-full">
+                        <div class="text-xs font-pixel-en uppercase tracking-wider" style="color: ${album.color}">
+                            ${escapeHtml(album.type)}
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white leading-snug">
+                            ${escapeHtml(album.title)}
+                        </h3>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3 w-full">
+                        <button type="button" onclick="stepAlbum(-1)" aria-label="上一張專輯"
+                            class="pixel-btn rounded-xl px-4 py-2 bg-slate-900 text-cyan-200 text-sm font-bold">
+                            ◀ 上一張
                         </button>
-                    </div>
-
-                    <div class="text-center space-y-1 px-2">
-                        <div class="text-lg font-bold text-white leading-snug">${album.title}</div>
-                        <div class="text-xs" style="color:${album.color};">${album.type} ・ ${album.release}</div>
-                    </div>
-
-                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
-                        ${dotsHtml}
+                        <button type="button" onclick="stepAlbum(1)" aria-label="下一張專輯"
+                            class="pixel-btn rounded-xl px-4 py-2 bg-slate-900 text-cyan-200 text-sm font-bold">
+                            下一張 ▶
+                        </button>
                     </div>
                 </div>
 
                 <!-- 右欄：收錄歌曲清單 -->
-                <div class="lg:col-span-7 space-y-3">
-                    <div class="flex items-center justify-between text-xs text-pink-200 px-1">
-                        <span>收錄曲目（共 ${album.tracks.length} 首）</span>
-                        <span class="text-cyan-300">點「▶ 播放」立即切換光碟機</span>
+                <div class="lg:col-span-7 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs text-slate-300 pb-1">
+                        <span>收錄曲目（點擊帶 ▶ 曲目可直接透過光碟機播放）</span>
+                        <span class="font-pixel-en text-cyan-300">${album.tracks.length} TRACKS</span>
                     </div>
-                    <div class="space-y-2.5 max-h-[360px] overflow-y-auto pixel-scroll pr-1">
+                    <div class="space-y-2">
                         ${tracksHtml}
                     </div>
                 </div>
@@ -2613,117 +2729,71 @@
         }
 
         /* =====================================================================
-           10. 導覽列與分頁切換
+           11. 成員介紹（5 位成員 + PLLI，點開卡片才顯示第 2、3 點）
            ===================================================================== */
-        function toggleNav() {
-            playSfx('click');
-            const nav = document.getElementById('navContainer');
-            const icon = document.getElementById('navToggleIcon');
-            if (!nav) return;
-            appState.navOpen = !appState.navOpen;
-            nav.classList.toggle('is-open', appState.navOpen);
-            if (icon) icon.textContent = appState.navOpen ? '✕' : '☰';
+        function handleAvatarError(imgEl) {
+            if (!imgEl) return;
+            imgEl.classList.add('hidden');
+            const fallback = imgEl.nextElementSibling;
+            if (fallback) fallback.classList.remove('hidden');
         }
 
-        function navigateTo(pageId) {
-            playSfx('click');
-            document.querySelectorAll('.page-view').forEach((sec) => {
-                sec.classList.toggle('is-active', sec.id === `page-${pageId}`);
-            });
-
-            document.querySelectorAll('.nav-link-btn').forEach((btn) => {
-                const isAct = btn.dataset.page === pageId;
-                btn.classList.toggle('bg-cyan-500/30', isAct);
-                btn.classList.toggle('border-cyan-300', isAct);
-                btn.classList.toggle('text-cyan-200', isAct);
-            });
-
-            // 抽卡浮動按鈕於首頁最顯眼，其他頁面亦隱藏保持清爽
-            const fab = document.getElementById('homeGachaFab');
-            if (fab) fab.classList.toggle('hidden', pageId !== 'home');
-
-            // 切換頁面後自動收合導覽列
-            const nav = document.getElementById('navContainer');
-            const icon = document.getElementById('navToggleIcon');
-            appState.navOpen = false;
-            if (nav) nav.classList.remove('is-open');
-            if (icon) icon.textContent = '☰';
-
-            if (pageId === 'collection') renderCollectionPage();
-            if (pageId === 'achievements') renderAchievementsPage();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        /* =====================================================================
-           11. 成員介紹頁（5 位成員 + PLLI 官方粉絲 SVG 像素頭像）
-           ===================================================================== */
-        function buildPlliAvatarSvg() {
+        function buildMemberNameBadgeHtml(member, heartSize = 18) {
+            // PLLI 粉絲格不顯示代表動物與代表愛心
+            if (member.isFan) {
+                return `<span>${escapeHtml(member.displayName)}</span>`;
+            }
+            const heartSvg = buildPixelHeartSvg(PLAVE_HEART_COLORS[member.heartIndex], heartSize);
             return `
-                <svg viewBox="0 0 120 120" class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]" aria-label="PLLI 角色頭像">
-                    <!-- 極簡粉紅直柄小鐮刀 -->
-                    <line x1="20" y1="86" x2="98" y2="38" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
-                    <line x1="20" y1="86" x2="98" y2="38" stroke="#f490b6" stroke-width="5" stroke-linecap="round"/>
-                    <path d="M92 40 Q108 58 100 84 Q88 66 84 48 Z" fill="#e5e7eb" stroke="#111827" stroke-width="4" stroke-linejoin="round"/>
-                    <path d="M96 46 Q106 60 100 80 Q95 66 91 50 Z" fill="#d8cfe8"/>
-                    <!-- 粉紅雙蝴蝶結與鬚鬚 -->
-                    <path d="M36 29 Q24 22 22 36 Q28 44 40 38 Z" fill="#e15b7d" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
-                    <path d="M80 29 Q92 22 94 36 Q88 44 76 38 Z" fill="#e15b7d" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
-                    <path d="M25 32 Q16 26 12 31 M24 37 Q15 36 12 42" stroke="#111827" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-                    <path d="M91 32 Q100 26 104 31 M92 37 Q101 36 104 42" stroke="#111827" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-                    <!-- 白胖身體 -->
-                    <path d="M34 94 C28 60 32 26 58 26 C84 26 88 60 82 94 Z" fill="#ffffff" stroke="#111827" stroke-width="4.5" stroke-linejoin="round"/>
-                    <!-- 淺藍袖口 -->
-                    <path d="M74 62 Q89 62 90 79 L78 82 Z" fill="#9cc6d8" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
-                    <!-- 雙手 -->
-                    <ellipse cx="32" cy="76" rx="9" ry="7" fill="#ffffff" stroke="#111827" stroke-width="3.5"/>
-                    <ellipse cx="86" cy="80" rx="9" ry="7" fill="#ffffff" stroke="#111827" stroke-width="3.5"/>
-                    <!-- 可愛表情 -->
-                    <path d="M46 46 L53 49 M71 45 L64 49" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
-                    <circle cx="48" cy="54" r="3" fill="#111827"/>
-                    <circle cx="67" cy="54" r="3" fill="#111827"/>
-                    <circle cx="58" cy="59" r="1.5" fill="#111827"/>
-                    <path d="M56 64 L66 64 L62 72 Z" fill="#ffffff" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
-                    <text x="58" y="88" font-size="8" text-anchor="middle" fill="#111827" font-family="sans-serif" font-weight="bold">PLLI</text>
-                </svg>
+                <span>${escapeHtml(member.displayName)}</span>
+                <span class="inline-flex items-center gap-1 ml-1 align-middle">
+                    <span class="text-base leading-none">${member.animal}</span>
+                    ${heartSvg}
+                </span>
             `;
         }
 
-        function renderMembersPage() {
+        function renderMembers() {
             const grid = document.getElementById('membersGrid');
             if (!grid) return;
 
             grid.innerHTML = MEMBERS.map((m) => {
-                const heartSvg = m.isFan ? '' : buildPixelHeartSvg(PLAVE_HEART_COLORS[m.heartIndex] || PLAVE_HEART_COLORS[2], 18);
+                const dateLabel = m.isFan ? '官方紀念日' : '生日';
                 return `
                     <button type="button" onclick="openMemberDetail('${m.id}')"
-                        class="group pixel-panel rounded-2xl p-5 text-left flex flex-col items-center gap-4 hover:-translate-y-1 transition-all duration-200 cursor-pointer w-full"
-                        style="border-color:${m.color}99; background:linear-gradient(155deg, ${m.bgFrom}e6, ${m.bgTo}d6);">
-                        <div class="w-full flex items-center justify-between text-[10px] font-pixel-en">
-                            <span class="px-2 py-0.5 rounded bg-slate-950/70 border" style="border-color:${m.color}; color:${m.color};">
-                                ${m.isFan ? 'FANDOM' : 'MEMBER'}
-                            </span>
-                            <span class="text-slate-200 font-sans text-xs">${m.isFan ? '紀念日 ' : '生日 '}${m.birthday}</span>
+                        class="text-left pixel-panel rounded-2xl p-5 flex flex-col gap-4 hover:-translate-y-1 transition duration-200 cursor-pointer group"
+                        style="border-color: ${m.color}99; background: linear-gradient(155deg, ${m.bgFrom}d9 0%, rgba(12, 9, 34, 0.9) 100%);">
+                        <div class="flex items-center gap-4">
+                            <div class="w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-3 bg-slate-950 relative shadow-lg"
+                                 style="border-color: ${m.color}">
+                                <img src="${m.avatarUrl}" alt="${escapeHtml(m.displayName)}"
+                                     onerror="handleAvatarError(this)"
+                                     class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-300">
+                                <div class="hidden w-full h-full flex flex-col items-center justify-center text-center p-1"
+                                     style="background: linear-gradient(135deg, ${m.bgFrom}, ${m.bgTo})">
+                                    <span class="text-2xl">${m.isFan ? '✨' : m.animal}</span>
+                                    <span class="text-[10px] font-bold text-white/90 mt-0.5">${escapeHtml(m.shortName)}</span>
+                                </div>
+                            </div>
+
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <h3 class="text-base sm:text-lg font-bold text-white leading-snug flex flex-wrap items-center gap-1">
+                                    ${buildMemberNameBadgeHtml(m, 16)}
+                                </h3>
+                                <div class="text-xs text-slate-300">
+                                    ${dateLabel}：${escapeHtml(m.birthday)}
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="relative w-32 h-32 rounded-2xl bg-slate-950/55 border-3 flex items-center justify-center shadow-inner overflow-hidden group-hover:scale-105 transition"
-                             style="border-color:${m.color};">
-                            <img src="${m.avatarUrl}" alt="${m.displayName}"
-                                 class="w-full h-full object-cover"
-                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                            <div class="hidden w-full h-full flex items-center justify-center">
-                                ${m.isFan ? buildPlliAvatarSvg() : `<span class="text-6xl">${m.animal}</span>`}
-                            </div>
+                        <div class="rounded-xl bg-slate-950/65 border border-white/15 px-3.5 py-2.5 text-xs sm:text-sm text-cyan-100 leading-relaxed">
+                            <span class="font-pixel-en text-[10px] mr-1.5" style="color: ${m.color}">01</span>
+                            ${escapeHtml(m.point1)}
                         </div>
 
-                        <div class="text-center space-y-1.5 w-full">
-                            <div class="text-base sm:text-lg font-bold text-white flex items-center justify-center gap-1.5 flex-wrap">
-                                <span>${m.displayName}</span>
-                                ${m.isFan ? '' : `<span aria-hidden="true">${m.animal}</span>${heartSvg}`}
-                            </div>
-                            <div class="text-xs sm:text-sm font-bold px-2 py-1 rounded-lg bg-slate-950/50 border border-white/10" style="color:${m.color};">
-                                ${m.point1}
-                            </div>
-                            <div class="text-[11px] text-slate-300/80 pt-0.5">點擊查看更多介紹 ▾</div>
+                        <div class="mt-auto pt-1 flex items-center justify-between text-[11px] text-slate-300">
+                            <span>${m.isFan ? 'OFFICIAL FANDOM' : '點擊查看詳細介紹'}</span>
+                            <span class="font-bold group-hover:translate-x-1 transition" style="color: ${m.color}">展開 →</span>
                         </div>
                     </button>
                 `;
@@ -2731,299 +2801,266 @@
         }
 
         function openMemberDetail(memberId) {
-            try {
-                const m = MEMBERS.find(x => x.id === memberId);
-                const modal = document.getElementById('memberDetailModal');
-                const card = document.getElementById('memberDetailCard');
-                if (!m || !modal || !card) return;
+            const m = MEMBERS.find(item => item.id === memberId);
+            const modal = document.getElementById('memberDetailModal');
+            const card = document.getElementById('memberDetailCard');
+            if (!m || !modal || !card) return;
 
-                const heartSvg = m.isFan ? '' : buildPixelHeartSvg(PLAVE_HEART_COLORS[m.heartIndex] || PLAVE_HEART_COLORS[2], 20);
-                playSfx('open');
-                card.style.borderColor = m.color;
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-pixel-en px-2 py-0.5 rounded bg-slate-900 border" style="border-color:${m.color}; color:${m.color};">
-                                ${m.isFan ? 'OFFICIAL FANDOM' : 'PLAVE PROFILE'}
-                            </span>
-                            <h3 class="text-xl sm:text-2xl font-bold text-white mt-2 flex items-center gap-1.5 flex-wrap">
-                                <span>${m.displayName}</span>
-                                ${m.isFan ? '' : `<span aria-hidden="true">${m.animal}</span>${heartSvg}`}
+            playSfx('open');
+            const dateLabel = m.isFan ? '官方紀念日' : '生日';
+            const symbolBlockHtml = m.isFan ? '' : `
+                <div class="rounded-xl bg-slate-950/70 border border-white/15 p-3 text-center">
+                    <div class="text-[10px] text-slate-400">代表象徵</div>
+                    <div class="mt-1 flex items-center justify-center gap-2 text-lg">
+                        <span>${m.animal}</span>
+                        ${buildPixelHeartSvg(PLAVE_HEART_COLORS[m.heartIndex], 20)}
+                    </div>
+                </div>
+            `;
+
+            card.style.borderColor = m.color;
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-3 bg-slate-950 shadow-lg"
+                             style="border-color: ${m.color}">
+                            <img src="${m.avatarUrl}" alt="${escapeHtml(m.displayName)}"
+                                 onerror="handleAvatarError(this)"
+                                 class="w-full h-full object-cover object-center">
+                            <div class="hidden w-full h-full flex flex-col items-center justify-center text-center p-1"
+                                 style="background: linear-gradient(135deg, ${m.bgFrom}, ${m.bgTo})">
+                                <span class="text-2xl">${m.isFan ? '✨' : m.animal}</span>
+                                <span class="text-[10px] font-bold text-white/90 mt-0.5">${escapeHtml(m.shortName)}</span>
+                            </div>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-lg sm:text-xl font-bold text-white leading-snug flex flex-wrap items-center gap-1">
+                                ${buildMemberNameBadgeHtml(m, 18)}
                             </h3>
-                        </div>
-                        <button type="button" onclick="closeMemberDetail()"
-                            class="w-9 h-9 shrink-0 rounded-xl bg-slate-900 border-2 border-white/60 text-white font-bold hover:bg-pink-500/30 transition">✕</button>
-                    </div>
-
-                    <div class="w-full py-4 rounded-2xl border-2 flex items-center justify-center"
-                         style="border-color:${m.color}88; background:linear-gradient(145deg, ${m.bgFrom}, ${m.bgTo});">
-                        <div class="w-40 h-40 rounded-2xl overflow-hidden border-3 bg-slate-950/60 flex items-center justify-center shadow-lg" style="border-color:${m.color};">
-                            <img src="${m.avatarUrl}" alt="${m.displayName}"
-                                 class="w-full h-full object-cover"
-                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                            <div class="hidden w-full h-full flex items-center justify-center">
-                                ${m.isFan ? buildPlliAvatarSvg() : `<span class="text-7xl">${m.animal}</span>`}
+                            <div class="text-xs text-slate-300 mt-1">
+                                ${dateLabel}：${escapeHtml(m.birthday)}
                             </div>
                         </div>
                     </div>
+                    <button type="button" onclick="closeMemberDetail()"
+                        class="w-9 h-9 shrink-0 rounded-xl bg-slate-900 border-2 border-white/60 text-white font-bold hover:bg-pink-500/30 transition">
+                        ✕
+                    </button>
+                </div>
 
-                    <div class="grid ${m.isFan ? 'grid-cols-1' : 'grid-cols-2'} gap-3 text-xs">
-                        <div class="rounded-xl bg-slate-950/75 border border-white/15 p-3">
-                            <div class="text-slate-400">${m.isFan ? '官方紀念日' : '生日'}</div>
-                            <div class="font-bold text-white mt-0.5">${m.birthday}</div>
-                        </div>
-                        ${m.isFan ? '' : `
-                            <div class="rounded-xl bg-slate-950/75 border border-white/15 p-3">
-                                <div class="text-slate-400">代表動物與愛心</div>
-                                <div class="font-bold text-white mt-0.5 flex items-center gap-1.5">
-                                    <span class="text-base">${m.animal}</span>
-                                    ${heartSvg}
-                                </div>
-                            </div>
-                        `}
-                    </div>
+                ${symbolBlockHtml ? `<div class="grid grid-cols-1 gap-2.5">${symbolBlockHtml}</div>` : ''}
 
-                    <div class="rounded-xl bg-slate-950/80 border border-white/15 p-4 text-sm text-slate-200 leading-relaxed space-y-2.5">
-                        <div class="flex items-start gap-2">
-                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">1</span>
-                            <span class="font-bold text-white">${m.point1}</span>
-                        </div>
-                        <div class="flex items-start gap-2 pt-2 border-t border-white/10">
-                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">2</span>
-                            <span class="font-bold text-pink-200">${m.point2}</span>
-                        </div>
-                        <div class="flex items-start gap-2 pt-2 border-t border-white/10">
-                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">3</span>
-                            <span class="text-slate-200">${m.point3}</span>
-                        </div>
+                <div class="space-y-2.5 pt-1">
+                    <div class="rounded-xl bg-slate-950/75 border-2 border-white/15 p-3.5">
+                        <div class="text-[10px] font-pixel-en mb-1" style="color: ${m.color}">1</div>
+                        <div class="text-sm text-white leading-relaxed">${escapeHtml(m.point1)}</div>
                     </div>
-                `;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.classList.add('member-open');
-            } catch (err) {
-                console.error('開啟成員檔案失敗：', err);
-            }
+                    <div class="rounded-xl bg-slate-950/75 border-2 border-white/15 p-3.5">
+                        <div class="text-[10px] font-pixel-en mb-1" style="color: ${m.color}">2</div>
+                        <div class="text-sm text-white leading-relaxed">${escapeHtml(m.point2)}</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/75 border-2 border-white/15 p-3.5">
+                        <div class="text-[10px] font-pixel-en mb-1" style="color: ${m.color}">3</div>
+                        <div class="text-sm text-slate-100 leading-relaxed">${escapeHtml(m.point3)}</div>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('member-open');
         }
 
         function closeMemberDetail() {
             const modal = document.getElementById('memberDetailModal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
             document.body.classList.remove('member-open');
         }
 
         /* =====================================================================
-           12. 小卡視覺產生器（支援本機圖片、自動偵測橫式/正方形梗圖加框、.mov 影片點擊播放）
+           12. 小卡媒體渲染（橫式偵測、正方形梗圖置中加框、.mov 影片小卡）與小卡圖鑑
            ===================================================================== */
-        function onCardImgLoad(img, cardId) {
-            if (!img || !img.naturalWidth || !img.naturalHeight) return;
-            const card = CARDS.find(c => c.id === cardId);
-            if (!card) return;
-
-            const ratio = img.naturalWidth / img.naturalHeight;
-            let layout = 'portrait';
-            if (card.isMeme) {
-                // 梗圖：若為寬橫圖走橫式；若為正方形或不符合卡片比例，置中加上邊框
-                if (ratio >= 1.25) {
-                    layout = 'landscape';
-                } else if (ratio >= 0.85) {
-                    layout = 'square-framed';
-                } else {
-                    layout = 'portrait';
-                }
-            } else {
-                // 一般小卡：寬大於高（橫式圖）標記為 landscape
-                if (ratio >= 1.18) {
-                    layout = 'landscape';
-                }
-            }
-
-            cardMediaLayout[cardId] = layout;
-
-            // 即時套用對應視覺（正方形梗圖套邊框、圖鑑與放大檢視套橫式）
-            const visualRoot = img.closest('.card-visual-root');
-            if (visualRoot) {
-                if (layout === 'square-framed') {
-                    visualRoot.classList.add('meme-framed-stage');
-                    const frameBox = visualRoot.querySelector('.card-img-frame');
-                    if (frameBox) frameBox.className = 'card-img-frame meme-framed-box';
-                    img.className = 'w-full h-auto max-h-full object-contain rounded-md block';
-                } else {
-                    visualRoot.classList.remove('meme-framed-stage');
-                    const frameBox = visualRoot.querySelector('.card-img-frame');
-                    if (frameBox) frameBox.className = 'card-img-frame w-full h-full';
-                    img.className = 'w-full h-full object-cover block';
-                }
-            }
-
-            // 若在圖鑑格內，更新外框比例為橫式（選項 A：維持同格內改橫式比例）
-            const dexFrame = img.closest('.dex-card-frame');
-            if (dexFrame) {
-                dexFrame.classList.toggle('aspect-[4.2/3]', layout === 'landscape');
-                dexFrame.classList.toggle('aspect-[3/4.2]', layout !== 'landscape');
-            }
-
-            // 若正在放大預覽該張卡片，即時切換預覽框為橫式
-            const previewBox = img.closest('#previewCardBox');
-            if (previewBox) {
-                previewBox.classList.toggle('is-landscape', layout === 'landscape');
-            }
-
-            // 若在抽卡結果中且該張已翻開，切換為橫式
-            const slot = img.closest('.card-3d-slot');
-            if (slot && slot.querySelector('.card-3d-inner.is-flipped')) {
-                slot.classList.toggle('is-landscape-revealed', layout === 'landscape');
-            }
-        }
-
-        function toggleCardVideoPlay(ev, videoId) {
-            if (ev) ev.stopPropagation();
-            const vid = document.getElementById(videoId);
-            if (!vid) return;
-            try {
-                if (vid.paused) {
-                    pauseAllCardVideos();
-                    vid.play().catch(() => {});
-                } else {
-                    vid.pause();
-                }
-            } catch (_) {}
-        }
-
-        function handleCardVideoState(vid, overlayId, isPlayingNow) {
-            const ov = document.getElementById(overlayId);
-            if (ov) ov.classList.toggle('opacity-0', isPlayingNow);
-            if (ov) ov.classList.toggle('pointer-events-none', isPlayingNow);
-            if (isPlayingNow) {
-                duckBgmForVideo();
-            } else {
-                restoreBgmAfterVideo();
-            }
-        }
-
-        function buildCardVisualHtml(card, mode = 'dex', uniqueSuffix = '') {
-            // mode: 'dex'（圖鑑縮圖） | 'gacha'（抽卡翻牌正面） | 'preview'（圖鑑放大預覽）
-            const fallbackHtml = `
-                <div class="hidden card-fallback w-full h-full flex flex-col items-center justify-center p-3 text-center select-none"
-                     style="background: radial-gradient(circle at 50% 35%, ${card.color}44, #120c32 68%, #070518 100%);">
-                    <div class="text-4xl mb-2">${card.isVideo ? '🎬' : card.isMeme ? '❓' : '✨'}</div>
-                    <div class="text-xs font-bold text-white leading-snug break-words px-1">${card.name}</div>
-                    <div class="text-[9px] text-slate-300/80 mt-1.5 break-all">${ASSET_ROOT_DIR}/${card.folder}/${card.fileName}</div>
+        function buildCardFallbackHtml(card) {
+            return `
+                <div class="card-media-fallback hidden w-full h-full flex flex-col items-center justify-center text-center p-4 gap-2"
+                     style="background: radial-gradient(circle at 50% 35%, ${card.color}33, transparent 70%), linear-gradient(155deg, #161038 0%, #09061a 100%);">
+                    <div class="text-3xl">${card.isVideo ? '🎬' : card.isMeme ? '💬' : '✨'}</div>
+                    <div class="text-xs font-bold text-white leading-snug break-words max-w-full">${escapeHtml(card.name)}</div>
+                    <div class="text-[10px] px-2 py-0.5 rounded bg-slate-950/80 border text-slate-300" style="border-color: ${card.color}88">
+                        ${escapeHtml(card.category)}
+                    </div>
+                    <div class="text-[9px] text-slate-400 leading-tight mt-1">
+                        請將 index.html 與「期末plave圖」放同一層資料夾顯示原檔
+                    </div>
                 </div>
             `;
+        }
 
+        function buildCardMediaHtml(card, context, gachaIdx = -1) {
+            // 直播經典 .mov 影片小卡
             if (card.isVideo) {
-                if (mode === 'dex') {
-                    // 圖鑑清單中僅呈現影片封面與標籤，點擊卡片後於放大視窗播放
+                if (context === 'collection') {
                     return `
-                        <div class="card-visual-root relative w-full h-full bg-slate-950 overflow-hidden">
-                            <video src="${card.mediaUrl}" preload="metadata" muted playsinline
-                                   class="w-full h-full object-cover pointer-events-none"
-                                   onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"></video>
-                            ${fallbackHtml}
-                            <div class="absolute inset-0 bg-slate-950/30 flex items-center justify-center pointer-events-none">
-                                <div class="w-10 h-10 rounded-full bg-slate-950/80 border-2 border-emerald-300 text-emerald-200 flex items-center justify-center text-sm shadow-lg">
+                        <div class="w-full h-full relative bg-slate-950">
+                            <video src="${card.mediaUrl}" muted playsinline preload="metadata"
+                                   onerror="handleCardMediaError(this)"
+                                   class="w-full h-full object-cover pointer-events-none"></video>
+                            ${buildCardFallbackHtml(card)}
+                            <div class="absolute inset-0 flex items-center justify-center bg-slate-950/35 pointer-events-none">
+                                <span class="w-10 h-10 rounded-full bg-emerald-400/90 text-slate-950 border-2 border-white flex items-center justify-center text-sm font-bold shadow-lg">
                                     ▶
-                                </div>
+                                </span>
                             </div>
                         </div>
                     `;
                 }
 
-                // 抽卡翻開後或圖鑑放大預覽：點擊直接播放影片，播放時自動壓低 BGM 音量
-                const vidDomId = `cardVid_${card.id}_${mode}_${uniqueSuffix}`;
-                const ovDomId = `cardVidOv_${card.id}_${mode}_${uniqueSuffix}`;
+                // 抽卡翻開後 & 放大預覽皆可直接點擊播放，並壓低背景音樂
                 return `
-                    <div class="card-visual-root relative w-full h-full bg-black overflow-hidden" onclick="event.stopPropagation()">
-                        <video id="${vidDomId}"
-                               src="${card.mediaUrl}"
-                               playsinline
-                               controls
-                               preload="metadata"
-                               class="card-video-el w-full h-full object-contain bg-black"
-                               onplay="handleCardVideoState(this, '${ovDomId}', true)"
-                               onpause="handleCardVideoState(this, '${ovDomId}', false)"
-                               onended="handleCardVideoState(this, '${ovDomId}', false)"
-                               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"></video>
-                        ${fallbackHtml}
-                        <button id="${ovDomId}" type="button"
-                                onclick="toggleCardVideoPlay(event, '${vidDomId}')"
-                                class="absolute inset-0 z-10 bg-slate-950/35 flex flex-col items-center justify-center gap-1.5 transition-opacity cursor-pointer">
-                            <span class="w-12 h-12 rounded-full bg-emerald-400/90 border-2 border-white text-slate-950 flex items-center justify-center text-lg font-bold shadow-[0_0_20px_rgba(52,211,153,0.7)]">
-                                ▶
-                            </span>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-950/80 text-emerald-200 border border-emerald-300/60">點擊播放影片</span>
-                        </button>
+                    <div class="w-full h-full relative bg-slate-950 flex items-center justify-center" onclick="event.stopPropagation()">
+                        <video src="${card.mediaUrl}" controls playsinline preload="metadata"
+                               onplay="duckBgmForVideo()"
+                               onpause="restoreBgmAfterVideo()"
+                               onended="restoreBgmAfterVideo()"
+                               onerror="handleCardMediaError(this)"
+                               class="card-video-el w-full h-full object-contain bg-black"></video>
+                        ${buildCardFallbackHtml(card)}
                     </div>
                 `;
             }
 
-            const knownLayout = cardMediaLayout[card.id];
-            const isFramed = knownLayout === 'square-framed';
+            // 一般圖片小卡與梗圖（???）
+            const layout = cardMediaLayout[card.id];
+            const isFramedMeme = card.isMeme && layout === 'square-framed';
+
+            if (isFramedMeme) {
+                return `
+                    <div class="meme-framed-stage">
+                        <div class="meme-framed-box">
+                            <img src="${card.mediaUrl}" alt="${escapeHtml(card.name)}"
+                                 onload="handleCardImageLoad(this, '${card.id}', '${context}', ${gachaIdx})"
+                                 onerror="handleCardMediaError(this)">
+                            ${buildCardFallbackHtml(card)}
+                        </div>
+                    </div>
+                `;
+            }
 
             return `
-                <div class="card-visual-root relative w-full h-full overflow-hidden ${isFramed ? 'meme-framed-stage' : ''}"
-                     style="background:#0d0924;">
-                    <div class="card-img-frame ${isFramed ? 'meme-framed-box' : 'w-full h-full'}">
-                        <img src="${card.mediaUrl}"
-                             alt="${card.name}"
-                             loading="lazy"
-                             class="${isFramed ? 'w-full h-auto max-h-full object-contain rounded-md block' : 'w-full h-full object-cover block'}"
-                             onload="onCardImgLoad(this, '${card.id}')"
-                             onerror="this.style.display='none'; this.parentElement.nextElementSibling.classList.remove('hidden');">
-                    </div>
-                    ${fallbackHtml}
+                <div class="w-full h-full relative bg-slate-950">
+                    <img src="${card.mediaUrl}" alt="${escapeHtml(card.name)}"
+                         onload="handleCardImageLoad(this, '${card.id}', '${context}', ${gachaIdx})"
+                         onerror="handleCardMediaError(this)"
+                         class="w-full h-full object-cover object-center block">
+                    ${buildCardFallbackHtml(card)}
                 </div>
             `;
         }
 
-        /* =====================================================================
-           13. 小卡圖鑑頁面與放大 3D 檢視彈窗（依小卡分類名稱篩選）
-           ===================================================================== */
-        let currentPreviewCardId = null;
-        let currentPreviewSource = 'collection'; // 'collection' | 'gacha'
-        let currentPreviewGachaIdx = -1;
-
-        function setCollectionFilter(filter) {
-            playSfx('click');
-            appState.collectionFilter = filter;
-            renderCollectionPage();
+        function handleCardMediaError(mediaEl) {
+            if (!mediaEl) return;
+            mediaEl.classList.add('hidden');
+            const fallback = mediaEl.parentElement ? mediaEl.parentElement.querySelector('.card-media-fallback') : null;
+            if (fallback) fallback.classList.remove('hidden');
         }
 
-        function renderCollectionFilterBar() {
+        function handleCardImageLoad(imgEl, cardId, context, gachaIdx) {
+            if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+            const card = CARDS.find(c => c.id === cardId);
+            if (!card) return;
+
+            const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+            let nextLayout = 'portrait';
+
+            if (card.isMeme) {
+                // 梗圖不符合一般直式或橫式小卡比例（多數為正方形）時置中加框
+                if (ratio >= 0.82 && ratio <= 1.25) {
+                    nextLayout = 'square-framed';
+                } else if (ratio > 1.25) {
+                    nextLayout = 'landscape';
+                } else {
+                    nextLayout = 'portrait';
+                }
+            } else {
+                nextLayout = ratio > 1.15 ? 'landscape' : 'portrait';
+            }
+
+            const prevLayout = cardMediaLayout[cardId];
+            cardMediaLayout[cardId] = nextLayout;
+
+            // 即時套用正方形梗圖置中邊框
+            if (nextLayout === 'square-framed' && !imgEl.closest('.meme-framed-box')) {
+                const wrapper = imgEl.parentElement;
+                if (wrapper) {
+                    wrapper.className = 'meme-framed-stage';
+                    const box = document.createElement('div');
+                    box.className = 'meme-framed-box';
+                    imgEl.className = '';
+                    wrapper.insertBefore(box, imgEl);
+                    box.appendChild(imgEl);
+                }
+            }
+
+            // 若剛偵測出橫式比例，同步更新當前抽卡槽、放大視窗或圖鑑格子比例
+            if (nextLayout === 'landscape' && prevLayout !== 'landscape') {
+                if (context === 'gacha' && typeof gachaIdx === 'number' && gachaIdx >= 0 && currentPackFlipped[gachaIdx]) {
+                    const slot = document.getElementById(`gachaSlot_${gachaIdx}`);
+                    if (slot) slot.classList.add('is-landscape-revealed');
+                }
+                if (context === 'preview' && activePreviewCardId === cardId) {
+                    const previewBox = document.getElementById('previewCardBox');
+                    if (previewBox) previewBox.classList.add('is-landscape');
+                }
+                if (context === 'collection') {
+                    const thumbFrame = imgEl.closest('.collection-card-frame');
+                    if (thumbFrame) {
+                        thumbFrame.classList.remove('aspect-[3/4.2]');
+                        thumbFrame.classList.add('aspect-[4.2/3]');
+                    }
+                }
+            }
+        }
+
+        function renderCollectionFilters() {
             const bar = document.getElementById('collectionFilterBar');
             if (!bar) return;
 
-            const categories = ['ALL', ...CARD_CATEGORIES.map(g => g.category)];
-            bar.innerHTML = categories.map((cat) => {
+            const cats = ['ALL', ...CARD_CATEGORIES.map(g => g.category)];
+            bar.innerHTML = cats.map((cat) => {
+                const isActive = appState.collectionFilter === cat;
                 const label = cat === 'ALL' ? '全部' : cat;
-                const act = appState.collectionFilter === cat;
                 return `
-                    <button type="button" onclick="setCollectionFilter('${cat.replace(/'/g, "\\'")}')"
-                        class="filter-btn px-3 py-1 rounded-lg border-2 text-xs font-bold transition ${
-                            act
-                                ? 'border-cyan-300 bg-cyan-500/30 text-cyan-100 shadow-[0_0_10px_rgba(34,211,238,0.3)]'
-                                : 'border-white/20 bg-slate-900/70 text-slate-300 hover:border-pink-400/60'
+                    <button type="button" onclick="setCollectionFilter('${escapeHtml(cat)}')"
+                        class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${
+                            isActive
+                                ? 'bg-gradient-to-r from-cyan-500 to-purple-500 border-white text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]'
+                                : 'bg-slate-900/80 border-white/20 text-slate-200 hover:border-cyan-300/70'
                         }">
-                        ${label}
+                        ${escapeHtml(label)}
                     </button>
                 `;
             }).join('');
         }
 
-        function renderCollectionPage() {
+        function setCollectionFilter(category) {
+            playSfx('click');
+            appState.collectionFilter = category;
+            renderCollectionFilters();
+            renderCollection();
+        }
+
+        function renderCollection() {
             const grid = document.getElementById('collectionGrid');
-            const progressText = document.getElementById('collectionProgressText');
-            const totalText = document.getElementById('totalDrawnText');
+            const progressEl = document.getElementById('collectionProgressText');
+            const totalEl = document.getElementById('totalDrawnText');
+
+            const ownedUniqueCount = CARDS.filter(c => (appState.collection[c.id] || 0) > 0).length;
+            if (progressEl) progressEl.textContent = `${ownedUniqueCount} / ${CARDS.length}`;
+            if (totalEl) totalEl.textContent = String(appState.totalCardsDrawn);
             if (!grid) return;
-
-            renderCollectionFilterBar();
-
-            const ownedUnique = CARDS.filter(c => (appState.collection[c.id] || 0) > 0).length;
-            if (progressText) progressText.textContent = `${ownedUnique} / ${CARDS.length}`;
-            if (totalText) totalText.textContent = String(appState.totalCardsDrawn);
 
             const filtered = appState.collectionFilter === 'ALL'
                 ? CARDS
@@ -3031,258 +3068,253 @@
 
             grid.innerHTML = filtered.map((card) => {
                 const count = appState.collection[card.id] || 0;
-                const isOwned = count > 0;
+                const owned = count > 0;
                 const landscape = isCardLandscape(card);
+                const ratioClass = landscape ? 'aspect-[4.2/3]' : 'aspect-[3/4.2]';
 
-                if (!isOwned) {
+                if (!owned) {
                     return `
-                        <div class="flex flex-col items-center gap-1.5 opacity-60">
-                            <div class="w-full ${landscape ? 'aspect-[4.2/3]' : 'aspect-[3/4.2]'} rounded-2xl border-3 border-slate-700 bg-slate-950/80 flex flex-col items-center justify-center gap-2 p-2 text-center">
-                                <span class="text-3xl text-slate-600">🔒</span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">${card.category}</span>
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="collection-card-frame w-full ${ratioClass} rounded-2xl border-3 border-white/15 bg-slate-950/75 flex flex-col items-center justify-center p-3 text-center gap-2 relative overflow-hidden">
+                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/90 border border-white/15 text-[10px] text-slate-400">
+                                    ${escapeHtml(card.category)}
+                                </span>
+                                <span class="font-pixel-en text-2xl text-slate-600">?</span>
+                                <span class="text-[10px] text-slate-500">尚未獲得</span>
                             </div>
-                            <div class="text-xs text-slate-500 font-bold">??? 未解鎖</div>
+                            <div class="text-xs text-slate-500 text-center truncate w-full px-1">???</div>
                         </div>
                     `;
                 }
 
                 return `
-                    <button type="button" onclick="openCardPreview('${card.id}')"
-                        class="group flex flex-col items-center gap-1.5 text-left w-full cursor-pointer">
-                        <div class="dex-card-frame relative w-full ${landscape ? 'aspect-[4.2/3]' : 'aspect-[3/4.2]'} rounded-2xl overflow-hidden border-3 group-hover:-translate-y-1 transition-all"
-                             style="border-color:${card.color}; box-shadow:0 0 14px ${card.color}44, 0 8px 20px rgba(0,0,0,0.5);">
-                            <!-- 左上角類別標籤 -->
-                            <div class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded bg-slate-950/85 border text-[9px] font-bold max-w-[68%] truncate"
-                                 style="border-color:${card.color}; color:${card.color};">
-                                ${card.category}
-                            </div>
-                            <!-- 右上角重複數量角標 -->
-                            ${count >= 2 ? `
-                                <div class="absolute top-1.5 right-1.5 z-30 px-1.5 py-0.5 rounded-md bg-pink-600 border border-white text-[10px] font-pixel-en text-white shadow">
-                                    x${count}
-                                </div>
-                            ` : ''}
-                            ${buildCardVisualHtml(card, 'dex')}
-                        </div>
-                        <div class="text-xs font-bold text-white truncate max-w-full px-1">${card.name}</div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function getOwnedCardList() {
-            const list = appState.collectionFilter === 'ALL'
-                ? CARDS
-                : CARDS.filter(c => c.category === appState.collectionFilter);
-            const filteredOwned = list.filter(c => (appState.collection[c.id] || 0) > 0);
-            return filteredOwned.length > 0 ? filteredOwned : CARDS.filter(c => (appState.collection[c.id] || 0) > 0);
-        }
-
-        function openCardPreview(cardId) {
-            const card = CARDS.find(c => c.id === cardId);
-            const count = appState.collection[cardId] || 0;
-            if (!card || count <= 0) return;
-
-            pauseAllCardVideos();
-            currentPreviewSource = 'collection';
-            currentPreviewGachaIdx = -1;
-            currentPreviewCardId = cardId;
-            playSfx('flip');
-            updatePreviewModalContent(card, count);
-
-            const modal = document.getElementById('cardPreviewModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.classList.add('preview-open');
-            }
-        }
-
-        function openCardPreviewFromGacha(idx) {
-            const card = currentPulledCards[idx];
-            if (!card || !flippedFlags[idx]) return;
-
-            pauseAllCardVideos();
-            currentPreviewSource = 'gacha';
-            currentPreviewGachaIdx = idx;
-            currentPreviewCardId = card.id;
-            playSfx('flip');
-            updatePreviewModalContent(card, appState.collection[card.id] || 1);
-
-            const modal = document.getElementById('cardPreviewModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.classList.add('preview-open');
-            }
-        }
-
-        function updatePreviewModalContent(card, count) {
-            const box = document.getElementById('previewCardBox');
-            const cat = document.getElementById('previewCardCategory');
-            const cnt = document.getElementById('previewCardCount');
-            const vis = document.getElementById('previewCardVisual');
-            const name = document.getElementById('previewCardName');
-            const meta = document.getElementById('previewCardMeta');
-            const hint = document.getElementById('previewCardHint');
-
-            const landscape = isCardLandscape(card);
-
-            if (box) {
-                box.className = `preview-card-tilt ${landscape ? 'is-landscape' : ''}`;
-                box.style.borderColor = card.color;
-                box.style.boxShadow = `0 0 24px ${card.color}66, 0 16px 34px rgba(0,0,0,0.7)`;
-                box.style.transform = 'rotateX(0deg) rotateY(0deg)';
-            }
-            if (cat) {
-                cat.textContent = card.category;
-                cat.style.borderColor = card.color;
-                cat.style.color = card.color;
-            }
-            if (cnt) {
-                cnt.textContent = `x${count}`;
-            }
-            if (vis) vis.innerHTML = buildCardVisualHtml(card, 'preview', 'modal');
-            if (name) name.textContent = card.name;
-            if (meta) {
-                const owner = MEMBERS.find(m => m.id === card.memberId);
-                meta.textContent = `分類：${card.category} ・ ${owner ? owner.shortName : '團體 / 特別收錄'} ・ 持有 ${count} 張`;
-            }
-            if (hint) {
-                hint.textContent = card.isVideo
-                    ? '點擊播放鍵即可觀看直播經典影片（播放時背景音樂自動變小聲）・支援鍵盤 ← → / Esc'
-                    : '滑鼠移動或拖曳卡片可體驗 3D 雷射反光・支援鍵盤 ← → / Esc';
-            }
-        }
-
-        function stepCardPreview(delta) {
-            if (!currentPreviewCardId) return;
-            pauseAllCardVideos();
-
-            if (currentPreviewSource === 'gacha') {
-                const flippedIndices = currentPulledCards
-                    .map((_, i) => i)
-                    .filter(i => flippedFlags[i]);
-                if (flippedIndices.length <= 1) return;
-                playSfx('click');
-                const curPos = flippedIndices.indexOf(currentPreviewGachaIdx);
-                const nextPos = (curPos + delta + flippedIndices.length) % flippedIndices.length;
-                const nextIdx = flippedIndices[nextPos];
-                const nextCard = currentPulledCards[nextIdx];
-                currentPreviewGachaIdx = nextIdx;
-                currentPreviewCardId = nextCard.id;
-                updatePreviewModalContent(nextCard, appState.collection[nextCard.id] || 1);
-                return;
-            }
-
-            const owned = getOwnedCardList();
-            if (owned.length === 0) return;
-            playSfx('click');
-            const idx = owned.findIndex(c => c.id === currentPreviewCardId);
-            const nextCard = owned[(idx + delta + owned.length) % owned.length];
-            currentPreviewCardId = nextCard.id;
-            updatePreviewModalContent(nextCard, appState.collection[nextCard.id] || 0);
-        }
-
-        function closeCardPreview() {
-            pauseAllCardVideos();
-            currentPreviewCardId = null;
-            currentPreviewSource = 'collection';
-            currentPreviewGachaIdx = -1;
-            const modal = document.getElementById('cardPreviewModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                document.body.classList.remove('preview-open');
-            }
-        }
-
-        function initCardPreviewTilt() {
-            const box = document.getElementById('previewCardBox');
-            const glare = document.getElementById('previewHoloGlare');
-            if (!box || !glare) return;
-
-            const applyTilt = (clientX, clientY) => {
-                // 影片卡片播放時避免 3D 劇烈傾斜干擾控制列點擊
-                const curCard = CARDS.find(c => c.id === currentPreviewCardId);
-                if (curCard && curCard.isVideo) {
-                    box.style.transform = 'rotateX(0deg) rotateY(0deg)';
-                    glare.style.opacity = '0';
-                    return;
-                }
-                const rect = box.getBoundingClientRect();
-                const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-                const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-                const rx = (0.5 - py) * 22;
-                const ry = (px - 0.5) * 22;
-                box.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.03)`;
-                glare.style.opacity = '0.7';
-                glare.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.6), rgba(34,211,238,0.2) 32%, rgba(244,114,182,0.16) 55%, transparent 72%)`;
-            };
-
-            const resetTilt = () => {
-                box.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
-                glare.style.opacity = '0';
-            };
-
-            box.addEventListener('pointermove', (e) => applyTilt(e.clientX, e.clientY));
-            box.addEventListener('pointerleave', resetTilt);
-            box.addEventListener('pointercancel', resetTilt);
-        }
-
-        /* =====================================================================
-           14. 成就系統與右側滑入通知（14 個專屬成就）
-           ===================================================================== */
-        function renderAchievementsPage() {
-            const grid = document.getElementById('achievementsGrid');
-            const progress = document.getElementById('achievementProgressText');
-            if (!grid) return;
-
-            const unlockedCount = ACHIEVEMENTS.filter(a => appState.achievements[a.id]).length;
-            if (progress) progress.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
-
-            grid.innerHTML = ACHIEVEMENTS.map((ach) => {
-                const unlocked = Boolean(appState.achievements[ach.id]);
-                return `
-                    <div class="pixel-panel rounded-2xl p-5 flex items-center gap-4 border-2 transition ${
-                        unlocked
-                            ? 'border-yellow-300/85 bg-gradient-to-r from-yellow-500/15 via-purple-900/50 to-slate-950/80'
-                            : 'border-white/15 opacity-70'
-                    }">
-                        <div class="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-2xl border-2 ${
-                            unlocked ? 'bg-yellow-400/20 border-yellow-300' : 'bg-slate-900 border-slate-700 grayscale'
-                        }">
-                            ${ach.icon}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-base font-bold ${unlocked ? 'text-yellow-200' : 'text-slate-300'}">${ach.title}</span>
-                                <span class="text-[9px] font-pixel-en px-1.5 py-0.5 rounded border ${
-                                    unlocked
-                                        ? 'bg-emerald-500/25 border-emerald-300 text-emerald-200'
-                                        : 'bg-slate-800 border-slate-600 text-slate-400'
-                                }">${unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
-                            </div>
-                            <p class="text-xs text-slate-300 mt-1">${ach.desc}</p>
+                    <div class="flex flex-col items-center gap-2">
+                        <button type="button" onclick="openCardPreview('${card.id}', 'collection')"
+                            class="collection-card-frame w-full ${ratioClass} rounded-2xl border-3 overflow-hidden relative bg-slate-950 shadow-lg hover:-translate-y-1 hover:brightness-110 transition cursor-pointer group text-left"
+                            style="border-color: ${card.color}">
+                            <span class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-md bg-slate-950/85 border text-[10px] font-bold shadow"
+                                  style="border-color: ${card.color}; color: ${card.color}">
+                                ${escapeHtml(card.category)}
+                            </span>
+                            <span class="absolute top-2 right-2 z-20 px-2 py-0.5 rounded-md bg-pink-600/90 border border-white text-[10px] font-pixel-en text-white shadow">
+                                x${count}
+                            </span>
+                            ${buildCardMediaHtml(card, 'collection')}
+                        </button>
+                        <div class="text-xs font-bold text-slate-100 text-center truncate w-full px-1" title="${escapeHtml(card.name)}">
+                            ${escapeHtml(card.name)}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function checkAndUnlockAchievements(revealedPackCards = []) {
-            let changed = false;
+        /* =====================================================================
+           13. 小卡放大 3D 檢視彈窗與重置紀錄彈窗
+           ===================================================================== */
+        let activePreviewCardId = null;
+        let activePreviewSource = 'collection';
+
+        function getPreviewableCardIds() {
+            if (activePreviewSource === 'gacha') {
+                return currentPackCards
+                    .map((card, idx) => (card && currentPackFlipped[idx] ? card.id : null))
+                    .filter(Boolean);
+            }
+            const pool = appState.collectionFilter === 'ALL'
+                ? CARDS
+                : CARDS.filter(c => c.category === appState.collectionFilter);
+            const filteredOwned = pool.filter(c => (appState.collection[c.id] || 0) > 0).map(c => c.id);
+            if (filteredOwned.length > 0) return filteredOwned;
+            return CARDS.filter(c => (appState.collection[c.id] || 0) > 0).map(c => c.id);
+        }
+
+        function openCardPreview(cardId, source = 'collection') {
+            const card = CARDS.find(c => c.id === cardId);
+            const modal = document.getElementById('cardPreviewModal');
+            const box = document.getElementById('previewCardBox');
+            const catEl = document.getElementById('previewCardCategory');
+            const countEl = document.getElementById('previewCardCount');
+            const visualEl = document.getElementById('previewCardVisual');
+            const nameEl = document.getElementById('previewCardName');
+            const metaEl = document.getElementById('previewCardMeta');
+            const hintEl = document.getElementById('previewCardHint');
+            if (!card || !modal || !box || !visualEl) return;
+
+            pauseAllCardVideos();
+            playSfx('open');
+            activePreviewCardId = cardId;
+            activePreviewSource = source;
+
+            const ownedCount = appState.collection[card.id] || 1;
+            box.style.borderColor = card.color;
+            box.style.boxShadow = `0 0 26px ${card.color}66, 0 18px 36px rgba(0,0,0,0.65)`;
+            box.classList.toggle('is-landscape', isCardLandscape(card));
+            box.style.transform = 'rotateX(0deg) rotateY(0deg)';
+
+            if (catEl) {
+                catEl.textContent = card.category;
+                catEl.style.borderColor = card.color;
+                catEl.style.color = card.color;
+            }
+            if (countEl) countEl.textContent = `x${ownedCount}`;
+            if (nameEl) nameEl.textContent = card.name;
+            if (metaEl) metaEl.textContent = `分類：${card.category}・已擁有 ${ownedCount} 張`;
+            if (hintEl) {
+                hintEl.textContent = card.isVideo
+                    ? '點擊影片即可播放（播放時背景音樂會自動變小聲）・支援鍵盤 ← → / Esc'
+                    : '滑鼠移動或拖曳卡片可體驗 3D 雷射反光・支援鍵盤 ← → / Esc';
+            }
+
+            visualEl.innerHTML = buildCardMediaHtml(card, 'preview');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('preview-open');
+        }
+
+        function closeCardPreview() {
+            pauseAllCardVideos();
+            const modal = document.getElementById('cardPreviewModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            document.body.classList.remove('preview-open');
+            activePreviewCardId = null;
+        }
+
+        function stepCardPreview(delta) {
+            const list = getPreviewableCardIds();
+            if (list.length <= 1) return;
+            const idx = list.indexOf(activePreviewCardId);
+            const nextIdx = (idx + delta + list.length) % list.length;
+            openCardPreview(list[nextIdx], activePreviewSource);
+        }
+
+        function initPreviewCardTilt() {
+            const wrap = document.getElementById('previewTiltWrap');
+            const box = document.getElementById('previewCardBox');
+            const glare = document.getElementById('previewHoloGlare');
+            if (!wrap || !box || !glare) return;
+
+            const handleMove = (e) => {
+                const curCard = CARDS.find(c => c.id === activePreviewCardId);
+                // 影片小卡維持水平方便點擊播放控制列
+                if (curCard && curCard.isVideo) {
+                    box.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                    glare.style.opacity = '0';
+                    return;
+                }
+                const rect = box.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                const rotY = (px - 0.5) * 20;
+                const rotX = (0.5 - py) * 18;
+                box.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
+                glare.style.opacity = '0.55';
+                glare.style.background = `radial-gradient(circle at ${(px * 100).toFixed(0)}% ${(py * 100).toFixed(0)}%, rgba(255,255,255,0.65), rgba(34,211,238,0.22) 32%, rgba(244,114,182,0.14) 55%, transparent 72%)`;
+            };
+
+            const resetTilt = () => {
+                box.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                glare.style.opacity = '0';
+            };
+
+            wrap.addEventListener('pointermove', handleMove);
+            wrap.addEventListener('pointerleave', resetTilt);
+        }
+
+        function openResetConfirm() {
+            playSfx('click');
+            const modal = document.getElementById('resetConfirmModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('resetConfirmModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetAllData() {
+            playSfx('click');
+            appState.collection = {};
+            appState.achievements = {};
+            appState.totalCardsDrawn = 0;
+            saveState();
+            closeResetConfirm();
+            renderCollection();
+            renderAchievements();
+        }
+
+        /* =====================================================================
+           14. 14 個全新成就系統與右側滑入通知
+           ===================================================================== */
+        function renderAchievements() {
+            const grid = document.getElementById('achievementsGrid');
+            const progressEl = document.getElementById('achievementProgressText');
+            const unlockedCount = ACHIEVEMENTS.filter(a => Boolean(appState.achievements[a.id])).length;
+
+            if (progressEl) progressEl.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
+            if (!grid) return;
+
+            grid.innerHTML = ACHIEVEMENTS.map((ach) => {
+                const unlocked = Boolean(appState.achievements[ach.id]);
+                return `
+                    <div class="pixel-panel rounded-2xl p-4 sm:p-5 flex items-center gap-4 transition ${
+                        unlocked
+                            ? 'border-yellow-300/80 bg-gradient-to-r from-yellow-500/15 via-purple-500/15 to-slate-950/90'
+                            : 'border-white/15 opacity-65'
+                    }">
+                        <div class="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-2xl border-2 ${
+                            unlocked
+                                ? 'bg-yellow-400/20 border-yellow-300 shadow-[0_0_16px_rgba(253,224,71,0.35)]'
+                                : 'bg-slate-900 border-slate-700 grayscale'
+                        }">
+                            ${ach.icon}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-base font-bold ${unlocked ? 'text-yellow-200' : 'text-slate-300'} truncate">
+                                    ${escapeHtml(ach.title)}
+                                </h3>
+                                <span class="shrink-0 text-[10px] font-pixel-en px-2 py-0.5 rounded ${
+                                    unlocked
+                                        ? 'bg-yellow-400 text-slate-950 font-bold'
+                                        : 'bg-slate-800 text-slate-400'
+                                }">
+                                    ${unlocked ? 'UNLOCKED' : 'LOCKED'}
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                                ${escapeHtml(ach.desc)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function checkAndUnlockAchievements(revealedPackCards) {
+            let anyUnlocked = false;
             ACHIEVEMENTS.forEach((ach) => {
-                if (!appState.achievements[ach.id] && ach.check(appState, revealedPackCards)) {
-                    appState.achievements[ach.id] = true;
-                    changed = true;
+                if (appState.achievements[ach.id]) return;
+                if (ach.check(appState, revealedPackCards)) {
+                    appState.achievements[ach.id] = Date.now();
+                    anyUnlocked = true;
                     showAchievementToast(ach);
                 }
             });
-            if (changed) {
-                saveState();
+
+            if (anyUnlocked) {
                 playSfx('ach');
-                renderAchievementsPage();
+                saveState();
+                renderAchievements();
             }
         }
 
@@ -3291,15 +3323,15 @@
             if (!stack) return;
 
             const toast = document.createElement('div');
-            toast.className = 'achievement-toast pointer-events-auto rounded-2xl p-3.5 bg-slate-950/95 border-3 border-yellow-300 shadow-[0_6px_0_#050314,0_0_22px_rgba(253,224,71,0.45)] flex items-center gap-3';
+            toast.className = 'achievement-toast pointer-events-auto pixel-panel rounded-2xl p-3.5 border-yellow-300 bg-slate-950/95 flex items-center gap-3 shadow-[0_6px_0_#050314,0_0_24px_rgba(253,224,71,0.45)]';
             toast.innerHTML = `
-                <div class="w-11 h-11 shrink-0 rounded-xl bg-yellow-400/20 border-2 border-yellow-300 flex items-center justify-center text-2xl">
+                <div class="w-11 h-11 shrink-0 rounded-xl bg-yellow-400/20 border-2 border-yellow-300 flex items-center justify-center text-xl">
                     ${ach.icon}
                 </div>
-                <div class="min-w-0">
-                    <div class="font-pixel-en text-[9px] text-yellow-300">ACHIEVEMENT UNLOCKED</div>
-                    <div class="text-sm font-bold text-white truncate">${ach.title}</div>
-                    <div class="text-[10px] text-slate-300 truncate">${ach.desc}</div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[9px] font-pixel-en text-yellow-300">ACHIEVEMENT UNLOCKED!</div>
+                    <div class="text-sm font-bold text-white truncate mt-0.5">${escapeHtml(ach.title)}</div>
+                    <div class="text-[11px] text-slate-300 truncate">${escapeHtml(ach.desc)}</div>
                 </div>
             `;
             stack.appendChild(toast);
@@ -3310,109 +3342,120 @@
             }, 3800);
         }
 
-        function openResetConfirm() {
-            playSfx('click');
-            const modal = document.getElementById('resetConfirmModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function closeResetConfirm() {
-            const modal = document.getElementById('resetConfirmModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
-
-        function confirmResetAllData() {
-            appState.collection = {};
-            appState.achievements = {};
-            appState.totalCardsDrawn = 0;
-            saveState();
-            closeResetConfirm();
-            renderCollectionPage();
-            renderAchievementsPage();
-            playSfx('click');
-        }
-
         /* =====================================================================
-           15. 3D 卡包抽卡與 3 張小卡翻開（權重機率、左上角類別標籤、卡下名稱）
+           15. 3D 鐮刀劃開卡包抽卡小遊戲（極簡風 PLLI 鐮刀、五色愛心與閃爍星星）
            ===================================================================== */
+        let gachaOpen = false;
         let packSliced = false;
-        let isSlicingPointer = false;
-        let sliceMinX = Infinity;
-        let sliceMaxX = -Infinity;
-        let sliceProgress = 0;
-        let currentPulledCards = [];
-        let flippedFlags = [false, false, false];
+        let currentPackCards = [];
+        let currentPackFlipped = [false, false, false];
+        let currentPackWasNew = [false, false, false];
 
-        // 依分類權重抽卡：直播經典機率最小（3%）、MMMM 次低（8%），其餘 7 類均分（各約 12.7%）
-        function rollSingleCardByWeight() {
+        function buildPixelTwinkleStarSvg(size = 12, color = '#fef08a') {
+            return `
+                <svg viewBox="0 0 7 7" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="3" y="0" width="1" height="7" fill="${color}"/>
+                    <rect x="0" y="3" width="7" height="1" fill="${color}"/>
+                    <rect x="2" y="2" width="3" height="3" fill="#ffffff"/>
+                </svg>
+            `;
+        }
+
+        function buildTwinkleFieldHtml(positions) {
+            return positions.map((p) => `
+                <span class="pixel-twinkle-star" style="top:${p.top}; left:${p.left}; --tw-dur:${p.dur}s; --tw-delay:${p.delay}s;">
+                    ${buildPixelTwinkleStarSvg(p.size, p.color)}
+                </span>
+            `).join('');
+        }
+
+        function populatePackDecorations() {
+            const packHearts = document.getElementById('packFiveHearts');
+            if (packHearts) {
+                packHearts.innerHTML = buildFiveHeartsRowHtml(22);
+            }
+
+            const flapEl = document.getElementById('packTopFlap');
+            if (flapEl) {
+                flapEl.innerHTML = buildTwinkleFieldHtml([
+                    { top: '24%', left: '14%', size: 10, color: '#ffffff', dur: 1.9, delay: 0.1 },
+                    { top: '52%', left: '48%', size: 12, color: '#fef08a', dur: 2.3, delay: 0.6 },
+                    { top: '28%', left: '80%', size: 10, color: '#e0f2fe', dur: 2.0, delay: 1.1 }
+                ]);
+            }
+
+            const bodyStars = document.getElementById('packTwinkleLayer');
+            if (bodyStars) {
+                bodyStars.innerHTML = buildTwinkleFieldHtml([
+                    { top: '12%', left: '14%', size: 12, color: '#fef08a', dur: 2.1, delay: 0.2 },
+                    { top: '18%', left: '80%', size: 10, color: '#67e8f9', dur: 2.5, delay: 0.8 },
+                    { top: '34%', left: '86%', size: 8,  color: '#f9a8d4', dur: 1.8, delay: 1.2 },
+                    { top: '68%', left: '12%', size: 10, color: '#c084fc', dur: 2.4, delay: 0.4 },
+                    { top: '76%', left: '78%', size: 12, color: '#fef08a', dur: 2.0, delay: 1.0 },
+                    { top: '86%', left: '46%', size: 9,  color: '#ffffff', dur: 2.6, delay: 0.5 }
+                ]);
+            }
+        }
+
+        function drawOneWeightedCard() {
             const totalWeight = CARD_CATEGORIES.reduce((sum, g) => sum + g.weight, 0);
             let roll = Math.random() * totalWeight;
-            let chosenCat = CARD_CATEGORIES[0].category;
-            for (const g of CARD_CATEGORIES) {
-                roll -= g.weight;
+            let pickedGroup = CARD_CATEGORIES[0];
+
+            for (let i = 0; i < CARD_CATEGORIES.length; i++) {
+                roll -= CARD_CATEGORIES[i].weight;
                 if (roll <= 0) {
-                    chosenCat = g.category;
+                    pickedGroup = CARD_CATEGORIES[i];
                     break;
                 }
             }
-            const pool = CARDS.filter(c => c.category === chosenCat);
-            return pool[Math.floor(Math.random() * pool.length)];
-        }
 
-        function rollThreeCards() {
-            return [
-                rollSingleCardByWeight(),
-                rollSingleCardByWeight(),
-                rollSingleCardByWeight()
-            ];
+            const candidates = CARDS.filter(c => c.category === pickedGroup.category);
+            return candidates[Math.floor(Math.random() * candidates.length)] || CARDS[0];
         }
 
         function openGachaModal() {
-            ensureAudioCtx();
             playSfx('open');
-            resetGachaPack();
+            closeNav();
+            closeCdDock();
+            gachaOpen = true;
             const modal = document.getElementById('gachaModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
-                document.body.classList.add('gacha-open');
             }
-            resizeScytheCanvas();
+            document.body.classList.add('gacha-open');
+            resetGachaPack();
         }
 
         function closeGachaModal() {
             pauseAllCardVideos();
+            gachaOpen = false;
+            sliceState.isDown = false;
+            sliceState.hovering = false;
+            sliceState.trail = [];
+            sliceState.sparks = [];
+            clearScytheCanvas();
             const modal = document.getElementById('gachaModal');
             if (modal) {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
-                document.body.classList.remove('gacha-open');
             }
-            scytheCursor.active = false;
-            clearScytheCanvas();
+            document.body.classList.remove('gacha-open');
         }
 
         function resetGachaPack() {
             pauseAllCardVideos();
             packSliced = false;
-            isSlicingPointer = false;
-            sliceMinX = Infinity;
-            sliceMaxX = -Infinity;
-            sliceProgress = 0;
-            sliceTrail = [];
-            sliceSparks = [];
-            finishSlashAnim = null;
-            scytheCursor.active = false;
-            clearScytheCanvas();
-
-            currentPulledCards = [];
-            flippedFlags = [false, false, false];
+            currentPackCards = [];
+            currentPackFlipped = [false, false, false];
+            currentPackWasNew = [false, false, false];
+            sliceState.isDown = false;
+            sliceState.minX = Infinity;
+            sliceState.maxX = -Infinity;
+            sliceState.progress = 0;
+            sliceState.trail = [];
+            sliceState.sparks = [];
 
             const packStage = document.getElementById('gachaPackStage');
             const cardsStage = document.getElementById('gachaCardsStage');
@@ -3439,39 +3482,43 @@
             if (drawAgainBtn) drawAgainBtn.classList.add('hidden');
         }
 
-        function openSlicedPackAndShowCards() {
+        function triggerPackSliced() {
             if (packSliced) return;
             packSliced = true;
-            isSlicingPointer = false;
+            sliceState.isDown = false;
             playSfx('slice');
 
             const packBody = document.getElementById('pack3dBody');
             const bar = document.getElementById('sliceProgressBar');
             const pct = document.getElementById('slicePercentText');
             const hint = document.getElementById('gachaPhaseHint');
-
-            if (packBody) packBody.classList.add('is-sliced');
             if (bar) bar.style.width = '100%';
             if (pct) pct.textContent = '100%';
-            if (hint) hint.textContent = '卡包已劃開！正在釋放 3 張星際小卡…';
+            if (packBody) packBody.classList.add('is-sliced');
+            if (hint) hint.textContent = '卡包切開了！點擊小卡逐張翻開，翻開後可直接點擊放大檢視！';
 
-            // 啟動俐落的極簡鐮刀橫斬動畫
+            // 切開瞬間爆出粉白紫星屑火花
             if (packBody) {
-                const r = packBody.getBoundingClientRect();
-                finishSlashAnim = {
-                    start: performance.now(),
-                    duration: 380,
-                    y: r.top + 74,
-                    xStart: r.left - 55,
-                    xEnd: r.right + 55
-                };
-                spawnSliceSparks(r.left + r.width / 2, r.top + 74, 18);
+                const rect = packBody.getBoundingClientRect();
+                for (let i = 0; i < 24; i++) {
+                    sliceState.sparks.push({
+                        x: rect.left + Math.random() * rect.width,
+                        y: rect.top + 68 + (Math.random() - 0.5) * 24,
+                        vx: (Math.random() - 0.5) * 9,
+                        vy: (Math.random() - 0.8) * 7,
+                        size: 3 + Math.random() * 4,
+                        color: ['#f472b6', '#ffffff', '#e9d5ff', '#67e8f9'][i % 4],
+                        life: 1
+                    });
+                }
             }
 
-            currentPulledCards = rollThreeCards();
-            flippedFlags = [false, false, false];
+            currentPackCards = [drawOneWeightedCard(), drawOneWeightedCard(), drawOneWeightedCard()];
+            currentPackFlipped = [false, false, false];
+            currentPackWasNew = [false, false, false];
 
             setTimeout(() => {
+                if (!gachaOpen) return;
                 const packStage = document.getElementById('gachaPackStage');
                 const cardsStage = document.getElementById('gachaCardsStage');
                 if (packStage) packStage.classList.add('hidden');
@@ -3479,622 +3526,202 @@
                     cardsStage.classList.remove('hidden');
                     cardsStage.classList.add('flex');
                 }
-                if (hint) hint.textContent = '點擊卡片一張張翻開！翻開後再點一次卡片即可放大檢視。';
-                scytheCursor.active = false;
                 renderPulledCards();
-            }, 680);
+            }, 520);
         }
 
         function renderPulledCards() {
             const grid = document.getElementById('gachaCardsGrid');
             if (!grid) return;
 
-            grid.innerHTML = currentPulledCards.map((card, idx) => `
+            const backStarsHtml = buildTwinkleFieldHtml([
+                { top: '12%', left: '16%', size: 11, color: '#fef08a', dur: 2.0, delay: 0.1 },
+                { top: '16%', left: '78%', size: 9,  color: '#67e8f9', dur: 2.4, delay: 0.7 },
+                { top: '76%', left: '18%', size: 9,  color: '#f9a8d4', dur: 2.2, delay: 0.5 },
+                { top: '80%', left: '76%', size: 11, color: '#ffffff', dur: 1.9, delay: 1.1 }
+            ]);
+
+            grid.innerHTML = currentPackCards.map((card, idx) => `
                 <div class="w-full flex flex-col items-center gap-2.5">
-                    <div id="pulledCardSlot-${idx}" class="card-3d-slot">
-                        <div id="pulledCardInner-${idx}" class="card-3d-inner" onclick="flipSinglePulledCard(${idx})">
-                            <!-- 卡背（維持整張直式小卡滿版尺寸，只顯示 PLAVE、藍紫粉紅黑五個像素愛心與閃爍星星） -->
-                            <div class="card-face card-face-back p-4 text-center">
-                                <div class="absolute inset-0 pointer-events-none">${buildTwinkleStarsHtml('card')}</div>
-                                <div class="relative z-10 flex flex-col items-center justify-center gap-3.5">
-                                    <div class="font-pixel-en text-lg sm:text-xl text-white neon-text tracking-wider">PLAVE</div>
-                                    <div class="flex items-center justify-center gap-1.5">${buildFiveHeartsRowHtml(20)}</div>
+                    <div id="gachaSlot_${idx}" class="card-3d-slot">
+                        <div id="gachaInner_${idx}" class="card-3d-inner" onclick="handleGachaCardClick(${idx})">
+                            <!-- 卡背：完整一張小卡大小，僅顯示 PLAVE、藍紫粉紅黑五個像素愛心與閃爍星星 -->
+                            <div class="card-face card-face-back">
+                                ${backStarsHtml}
+                                <div class="relative z-10 flex flex-col items-center justify-center gap-3 px-3 text-center">
+                                    <div class="font-pixel-en text-xl sm:text-2xl text-white neon-text tracking-wider">PLAVE</div>
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        ${buildFiveHeartsRowHtml(18)}
+                                    </div>
                                 </div>
                             </div>
-                            <!-- 卡面（僅於左上角顯示類別標籤，名稱移至卡框下方；翻開後點擊可放大檢視） -->
-                            <div class="card-face card-face-front"
-                                 title="點擊放大檢視"
-                                 style="border-color:${card.color}; box-shadow:0 0 20px ${card.color}55, 0 14px 30px rgba(0,0,0,0.65);">
-                                <div class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-lg bg-slate-950/85 border text-[10px] sm:text-[11px] font-bold shadow-md backdrop-blur-sm max-w-[calc(100%-48px)] truncate"
-                                     style="border-color: ${card.color}; color: ${card.color};">
-                                    ${card.category}
-                                </div>
-                                <button type="button"
-                                        onclick="event.stopPropagation(); openCardPreviewFromGacha(${idx});"
-                                        title="放大檢視"
-                                        aria-label="放大檢視小卡"
-                                        class="absolute top-2 right-2 z-30 w-7 h-7 rounded-lg bg-slate-950/80 border border-white/60 text-white text-xs flex items-center justify-center hover:bg-cyan-500/40 transition shadow">
+
+                            <!-- 卡面正面：左上角顯示類別，名稱顯示於小卡下方（不壓卡面） -->
+                            <div class="card-face card-face-front" style="border-color: ${card.color}; box-shadow: 0 0 22px ${card.color}55, 0 12px 26px rgba(0,0,0,0.6);">
+                                <span class="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-md bg-slate-950/85 border text-[11px] font-bold shadow"
+                                      style="border-color: ${card.color}; color: ${card.color}">
+                                    ${escapeHtml(card.category)}
+                                </span>
+                                <button type="button" onclick="event.stopPropagation(); if(currentPackFlipped[${idx}]) openCardPreview('${card.id}', 'gacha')"
+                                    title="放大檢視小卡" aria-label="放大檢視小卡"
+                                    class="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-lg bg-slate-950/85 border border-white/60 text-white text-xs flex items-center justify-center hover:bg-cyan-500/40 transition">
                                     🔍
                                 </button>
-                                ${buildCardVisualHtml(card, 'gacha', String(idx))}
+                                ${buildCardMediaHtml(card, 'gacha', idx)}
                             </div>
                         </div>
                     </div>
-                    <!-- 小卡正下方資訊區（不遮擋卡面，翻開前不提前劇透） -->
-                    <div class="w-full min-h-[48px] text-center px-1 flex flex-col items-center justify-start">
-                        <div id="pulledName-${idx}"
-                             class="text-sm font-bold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] leading-snug break-words opacity-0 translate-y-1 transition-all duration-300 delay-150"></div>
-                        <div id="pulledBadge-${idx}" class="text-[11px] text-yellow-300 mt-0.5 min-h-[16px]"></div>
+
+                    <!-- 小卡名稱與 NEW／累計提示：翻開後於小卡下方平滑顯現 -->
+                    <div id="gachaCaption_${idx}" class="w-full max-w-[260px] text-center opacity-0 transition-opacity duration-300 space-y-1">
+                        <div class="text-sm font-bold text-white truncate">${escapeHtml(card.name)}</div>
+                        <div id="gachaBadge_${idx}" class="text-[11px] text-cyan-200"></div>
                     </div>
                 </div>
             `).join('');
         }
 
-        function flipSinglePulledCard(idx) {
-            const card = currentPulledCards[idx];
-            if (!card) return;
-            // 已翻開的卡片再次點擊即可開啟 3D 放大檢視
-            if (flippedFlags[idx]) {
-                openCardPreviewFromGacha(idx);
-                return;
+        function handleGachaCardClick(idx) {
+            if (!currentPackFlipped[idx]) {
+                flipSinglePulledCard(idx);
+            } else {
+                const card = currentPackCards[idx];
+                if (card && !card.isVideo) {
+                    openCardPreview(card.id, 'gacha');
+                }
             }
-            flippedFlags[idx] = true;
+        }
+
+        function flipSinglePulledCard(idx) {
+            if (currentPackFlipped[idx] || !currentPackCards[idx]) return;
+            currentPackFlipped[idx] = true;
             playSfx('flip');
 
+            const card = currentPackCards[idx];
             const prevCount = appState.collection[card.id] || 0;
+            currentPackWasNew[idx] = prevCount === 0;
             appState.collection[card.id] = prevCount + 1;
             appState.totalCardsDrawn += 1;
             saveState();
 
-            const inner = document.getElementById(`pulledCardInner-${idx}`);
-            const slot = document.getElementById(`pulledCardSlot-${idx}`);
+            const inner = document.getElementById(`gachaInner_${idx}`);
+            const slot = document.getElementById(`gachaSlot_${idx}`);
+            const caption = document.getElementById(`gachaCaption_${idx}`);
+            const badge = document.getElementById(`gachaBadge_${idx}`);
+
             if (inner) inner.classList.add('is-flipped');
-
-            // 橫式圖與直播經典影片：原本呈直式卡背，翻開後平滑轉為橫式顯示
+            // 橫式圖與直播經典影片：翻開後由直式平滑轉為橫式
             if (slot && isCardLandscape(card)) {
-                setTimeout(() => {
-                    slot.classList.add('is-landscape-revealed');
-                }, 180);
+                slot.classList.add('is-landscape-revealed');
             }
-
-            const nameEl = document.getElementById(`pulledName-${idx}`);
-            if (nameEl) {
-                nameEl.textContent = card.name;
-                nameEl.classList.remove('opacity-0', 'translate-y-1');
-                nameEl.classList.add('opacity-100', 'translate-y-0');
-            }
-
-            const badge = document.getElementById(`pulledBadge-${idx}`);
+            if (caption) caption.classList.remove('opacity-0');
             if (badge) {
-                badge.textContent = prevCount === 0
-                    ? '★ NEW 新獲得！（點擊小卡可放大）'
-                    : `🔁 重複小卡 x${prevCount + 1}（點擊可放大）`;
+                badge.innerHTML = currentPackWasNew[idx]
+                    ? `<span class="px-2 py-0.5 rounded bg-yellow-400 text-slate-950 font-pixel-en text-[10px] font-bold">NEW!</span> <span class="text-slate-300 ml-1">點擊卡片可放大</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-purple-500/40 border border-purple-300 text-purple-100 text-[10px]">重複累計 x${appState.collection[card.id]}</span>`;
             }
 
-            renderCollectionPage();
+            renderCollection();
 
-            // 收集目前本包已翻開的所有小卡，用來判斷同包組合成就
-            const revealedPackCards = currentPulledCards.filter((_, i) => flippedFlags[i]);
-            checkAndUnlockAchievements(revealedPackCards);
+            // 檢查所有成就（帶入本包目前已翻開的卡片清單）
+            const revealedInPack = currentPackCards.filter((_, i) => currentPackFlipped[i]);
+            checkAndUnlockAchievements(revealedInPack);
 
-            if (flippedFlags.every(Boolean)) {
+            if (currentPackFlipped.every(Boolean)) {
                 const flipAllBtn = document.getElementById('flipAllBtn');
                 const drawAgainBtn = document.getElementById('drawAgainBtn');
-                const hint = document.getElementById('gachaPhaseHint');
                 if (flipAllBtn) flipAllBtn.classList.add('hidden');
                 if (drawAgainBtn) drawAgainBtn.classList.remove('hidden');
-                if (hint) hint.textContent = '🎉 本包 3 張小卡已全部翻開！點擊任一張小卡即可放大檢視。';
             }
         }
 
         function flipAllPulledCards() {
-            currentPulledCards.forEach((_, idx) => {
-                if (!flippedFlags[idx]) {
-                    setTimeout(() => flipSinglePulledCard(idx), idx * 180);
+            [0, 1, 2].forEach((idx, order) => {
+                if (!currentPackFlipped[idx]) {
+                    setTimeout(() => flipSinglePulledCard(idx), order * 150);
                 }
             });
         }
 
-        /* =====================================================================
-           16. 極簡風 PLLI 鐮刀手劃特效（粉柄粗黑框雙色彎刃，清爽粉白紫刀光）
-           ===================================================================== */
-        let scytheCanvas = null;
-        let scytheCtx = null;
-        let sliceTrail = [];
-        let sliceSparks = [];
-        let finishSlashAnim = null;
-        const scytheCursor = { active: false, x: 0, y: 0, vx: 0, angle: -0.25 };
-
-        function resizeScytheCanvas() {
-            if (!scytheCanvas) return;
-            scytheCanvas.width = window.innerWidth;
-            scytheCanvas.height = window.innerHeight;
-        }
+        /* ---------------------------------------------------------------------
+           極簡風 PLLI 鐮刀（參考圖風格：粉紅直柄 + 粗黑框淺灰／淡紫灰彎刃）與劃包偵測
+           --------------------------------------------------------------------- */
+        const sliceState = {
+            isDown: false,
+            hovering: false,
+            x: -200,
+            y: -200,
+            vx: 0,
+            minX: Infinity,
+            maxX: -Infinity,
+            progress: 0,
+            trail: [],
+            sparks: []
+        };
 
         function clearScytheCanvas() {
-            if (scytheCtx && scytheCanvas) {
-                scytheCtx.clearRect(0, 0, scytheCanvas.width, scytheCanvas.height);
-            }
+            const canvas = document.getElementById('scytheCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
 
-        function spawnSliceSparks(x, y, count = 4) {
-            const palette = ['#ffffff', '#f9a8d4', '#d8cfe8', '#fde047'];
-            for (let i = 0; i < count; i++) {
-                const ang = Math.random() * Math.PI * 2;
-                const spd = 1.8 + Math.random() * 4.5;
-                sliceSparks.push({
-                    x,
-                    y,
-                    vx: Math.cos(ang) * spd,
-                    vy: Math.sin(ang) * spd - 0.8,
-                    size: 3 + Math.random() * 4,
-                    life: 1,
-                    color: palette[Math.floor(Math.random() * palette.length)]
-                });
-            }
-        }
-
-        // 繪製參考 PLLI 造型的極簡粉紅直柄＋粗黑框雙色彎刃鐮刀
-        function drawSimplePlliScythe(ctx, x, y, angle = -0.28, scale = 1) {
+        function drawMinimalPlliScythe(ctx, x, y, tiltAngle) {
             ctx.save();
             ctx.translate(x, y);
-            ctx.rotate(angle);
-            ctx.scale(scale, scale);
-
-            // 粗黑框粉紅色直柄
-            ctx.lineCap = 'round';
+            ctx.rotate(tiltAngle);
             ctx.lineJoin = 'round';
-            ctx.strokeStyle = '#111827';
-            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+
+            // 1. 簡潔粉紅直柄（粗黑框）
+            ctx.save();
+            ctx.rotate(-0.42);
+            ctx.fillStyle = '#f48fb1';
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 4.5;
             ctx.beginPath();
-            ctx.moveTo(-88, 56);
-            ctx.lineTo(14, -18);
+            ctx.roundRect(-84, -6, 98, 12, 5);
+            ctx.fill();
             ctx.stroke();
 
-            ctx.strokeStyle = '#f490b6';
-            ctx.lineWidth = 7.5;
+            // 2. 極簡雙色彎月鐮刀刃（淺銀灰 + 淡紫灰內弧，粗黑框）
             ctx.beginPath();
-            ctx.moveTo(-88, 56);
-            ctx.lineTo(14, -18);
-            ctx.stroke();
-
-            // 簡潔雙色彎月鐮刀刃（淺灰＋淡紫灰陰影，粗黑外框）
-            ctx.beginPath();
-            ctx.moveTo(8, -16);
-            ctx.quadraticCurveTo(38, 12, 22, 56);
-            ctx.quadraticCurveTo(8, 28, -4, -6);
+            ctx.moveTo(6, -5);
+            ctx.quadraticCurveTo(36, 12, 34, 62);
+            ctx.quadraticCurveTo(18, 34, -4, 7);
             ctx.closePath();
             ctx.fillStyle = '#e5e7eb';
             ctx.fill();
 
+            // 刀刃內側淡紫灰陰影條
             ctx.beginPath();
-            ctx.moveTo(8, -14);
-            ctx.quadraticCurveTo(34, 12, 22, 52);
-            ctx.quadraticCurveTo(18, 24, 2, -6);
+            ctx.moveTo(2, -1);
+            ctx.quadraticCurveTo(22, 16, 26, 50);
+            ctx.quadraticCurveTo(14, 28, -4, 7);
             ctx.closePath();
-            ctx.fillStyle = '#d8cfe8';
+            ctx.fillStyle = '#d1cde0';
             ctx.fill();
 
+            // 外層統一粗黑描邊
             ctx.beginPath();
-            ctx.moveTo(8, -16);
-            ctx.quadraticCurveTo(38, 12, 22, 56);
-            ctx.quadraticCurveTo(8, 28, -4, -6);
+            ctx.moveTo(6, -5);
+            ctx.quadraticCurveTo(36, 12, 34, 62);
+            ctx.quadraticCurveTo(18, 34, -4, 7);
             ctx.closePath();
-            ctx.strokeStyle = '#111827';
-            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 4.5;
             ctx.stroke();
 
+            ctx.restore();
             ctx.restore();
         }
 
         function initPackSlicingEvents() {
-            scytheCanvas = document.getElementById('scytheCanvas');
-            if (scytheCanvas) {
-                scytheCtx = scytheCanvas.getContext('2d');
-                resizeScytheCanvas();
-            }
-
             const zone = document.getElementById('packSliceZone');
             const packBody = document.getElementById('pack3dBody');
-            if (!zone || !packBody) return;
-
-            const updatePackTilt = (cx, cy) => {
-                if (packSliced) return;
-                const r = packBody.getBoundingClientRect();
-                const px = (cx - (r.left + r.width / 2)) / (r.width / 2);
-                const py = (cy - (r.top + r.height / 2)) / (r.height / 2);
-                packBody.style.transform = `rotateX(${-py * 10}deg) rotateY(${px * 12}deg)`;
-            };
-
-            const handleSliceMove = (cx, cy) => {
-                const dx = cx - scytheCursor.x;
-                scytheCursor.vx = dx;
-                scytheCursor.x = cx;
-                scytheCursor.y = cy;
-                scytheCursor.angle = Math.max(-0.8, Math.min(0.45, -0.25 + dx * 0.015));
-                scytheCursor.active = !packSliced;
-
-                updatePackTilt(cx, cy);
-                if (!isSlicingPointer || packSliced) return;
-
-                sliceTrail.push({ x: cx, y: cy, life: 1 });
-                if (sliceTrail.length > 22) sliceTrail.shift();
-
-                const r = packBody.getBoundingClientRect();
-                const cutLineY = r.top + 74;
-                const insideBand = Math.abs(cy - cutLineY) <= 72 && cx >= r.left - 45 && cx <= r.right + 45;
-
-                if (insideBand) {
-                    sliceMinX = Math.min(sliceMinX, cx);
-                    sliceMaxX = Math.max(sliceMaxX, cx);
-                    const span = Math.max(0, sliceMaxX - sliceMinX);
-                    const targetSpan = r.width * 0.56;
-                    sliceProgress = Math.min(100, Math.round((span / targetSpan) * 100));
-
-                    const bar = document.getElementById('sliceProgressBar');
-                    const pct = document.getElementById('slicePercentText');
-                    if (bar) bar.style.width = `${sliceProgress}%`;
-                    if (pct) pct.textContent = `${sliceProgress}%`;
-
-                    spawnSliceSparks(cx, cutLineY, 3);
-                    if (Math.random() < 0.25) playTone(620 + sliceProgress * 3, 0.04, 'triangle', 0.018);
-
-                    if (sliceProgress >= 100) {
-                        openSlicedPackAndShowCards();
-                    }
-                }
-            };
-
-            zone.addEventListener('pointerenter', (e) => {
-                if (packSliced) return;
-                scytheCursor.x = e.clientX;
-                scytheCursor.y = e.clientY;
-                scytheCursor.active = true;
-            });
-
-            zone.addEventListener('pointerleave', () => {
-                if (!isSlicingPointer) {
-                    scytheCursor.active = false;
-                    if (!packSliced) packBody.style.transform = 'rotateX(0deg) rotateY(0deg)';
-                }
-            });
-
-            zone.addEventListener('pointerdown', (e) => {
-                if (packSliced) return;
-                ensureAudioCtx();
-                isSlicingPointer = true;
-                scytheCursor.x = e.clientX;
-                scytheCursor.y = e.clientY;
-                scytheCursor.active = true;
-                try { zone.setPointerCapture(e.pointerId); } catch (_) {}
-                sliceTrail.push({ x: e.clientX, y: e.clientY, life: 1 });
-
-                // 若按下的位置已在切割帶內，立即記錄起點，提升快速劃動的反應靈敏度
-                const r = packBody.getBoundingClientRect();
-                const cutLineY = r.top + 74;
-                if (Math.abs(e.clientY - cutLineY) <= 72 && e.clientX >= r.left - 45 && e.clientX <= r.right + 45) {
-                    sliceMinX = Math.min(sliceMinX, e.clientX);
-                    sliceMaxX = Math.max(sliceMaxX, e.clientX);
-                }
-            });
-
-            zone.addEventListener('pointermove', (e) => {
-                handleSliceMove(e.clientX, e.clientY);
-            });
-
-            const endSlicePointer = (e) => {
-                isSlicingPointer = false;
-                try { zone.releasePointerCapture(e.pointerId); } catch (_) {}
-                if (e.pointerType === 'touch') {
-                    scytheCursor.active = false;
-                }
-            };
-
-            zone.addEventListener('pointerup', endSlicePointer);
-            zone.addEventListener('pointercancel', endSlicePointer);
-
-            // 啟動極簡風 PLLI 鐮刀與刀光渲染迴圈
-            function renderScytheLoop(now) {
-                if (scytheCtx && scytheCanvas) {
-                    scytheCtx.clearRect(0, 0, scytheCanvas.width, scytheCanvas.height);
-
-                    // 1. 繪製清爽粉白紫刀光軌跡
-                    if (sliceTrail.length > 1) {
-                        for (let i = 1; i < sliceTrail.length; i++) {
-                            const prev = sliceTrail[i - 1];
-                            const curr = sliceTrail[i];
-                            const alpha = Math.max(0, curr.life);
-                            scytheCtx.strokeStyle = `rgba(249, 168, 212, ${alpha * 0.75})`;
-                            scytheCtx.lineWidth = Math.max(1.5, alpha * 9);
-                            scytheCtx.lineCap = 'round';
-                            scytheCtx.beginPath();
-                            scytheCtx.moveTo(prev.x, prev.y);
-                            scytheCtx.lineTo(curr.x, curr.y);
-                            scytheCtx.stroke();
-
-                            scytheCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
-                            scytheCtx.lineWidth = Math.max(1, alpha * 3.5);
-                            scytheCtx.beginPath();
-                            scytheCtx.moveTo(prev.x, prev.y);
-                            scytheCtx.lineTo(curr.x, curr.y);
-                            scytheCtx.stroke();
-                        }
-                    }
-                    sliceTrail.forEach(p => { p.life -= 0.08; });
-                    sliceTrail = sliceTrail.filter(p => p.life > 0);
-
-                    // 2. 繪製像素星屑火花
-                    for (let i = sliceSparks.length - 1; i >= 0; i--) {
-                        const sp = sliceSparks[i];
-                        sp.x += sp.vx;
-                        sp.y += sp.vy;
-                        sp.vy += 0.09;
-                        sp.life -= 0.035;
-                        if (sp.life <= 0) {
-                            sliceSparks.splice(i, 1);
-                            continue;
-                        }
-                        scytheCtx.globalAlpha = sp.life;
-                        scytheCtx.fillStyle = sp.color;
-                        const s = Math.round(sp.size);
-                        scytheCtx.fillRect(Math.round(sp.x), Math.round(sp.y), s, s);
-                    }
-                    scytheCtx.globalAlpha = 1;
-
-                    // 3. 劃開瞬間的極簡鐮刀橫斬動畫
-                    if (finishSlashAnim) {
-                        const elapsed = now - finishSlashAnim.start;
-                        const t = Math.min(1, elapsed / finishSlashAnim.duration);
-                        const ease = 1 - Math.pow(1 - t, 3);
-                        const sx = finishSlashAnim.xStart + (finishSlashAnim.xEnd - finishSlashAnim.xStart) * ease;
-                        const sy = finishSlashAnim.y;
-
-                        scytheCtx.strokeStyle = `rgba(255, 255, 255, ${1 - t})`;
-                        scytheCtx.lineWidth = 6 * (1 - t * 0.6);
-                        scytheCtx.beginPath();
-                        scytheCtx.moveTo(finishSlashAnim.xStart, sy);
-                        scytheCtx.lineTo(sx, sy);
-                        scytheCtx.stroke();
-
-                        drawSimplePlliScythe(scytheCtx, sx, sy, -0.15 + ease * 0.55, 1.05);
-
-                        if (t >= 1) {
-                            finishSlashAnim = null;
-                        }
-                    } else if (scytheCursor.active && !packSliced) {
-                        // 4. 跟隨游標／手指的極簡粉柄 PLLI 鐮刀
-                        drawSimplePlliScythe(scytheCtx, scytheCursor.x, scytheCursor.y, scytheCursor.angle, 0.92);
-                    }
-                }
-                requestAnimationFrame(renderScytheLoop);
-            }
-            requestAnimationFrame(renderScytheLoop);
-        }
-
-        /* =====================================================================
-           17. 全域快捷鍵與點擊外部收合控制
-           ===================================================================== */
-        function initGlobalShortcuts() {
-            window.addEventListener('resize', () => {
-                resizeScytheCanvas();
-            });
-
-            document.addEventListener('click', (e) => {
-                const dock = document.getElementById('cdDock');
-                if (dock && !dock.contains(e.target) && (appState.cdPinned || appState.cdLidOpen)) {
-                    closeCdDock();
-                }
-
-                const nav = document.getElementById('navContainer');
-                if (nav && !nav.contains(e.target) && appState.navOpen) {
-                    appState.navOpen = false;
-                    nav.classList.remove('is-open');
-                    const icon = document.getElementById('navToggleIcon');
-                    if (icon) icon.textContent = '☰';
-                }
-            });
-
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    if (currentPreviewCardId) {
-                        closeCardPreview();
-                    } else if (document.body.classList.contains('gacha-open')) {
-                        closeGachaModal();
-                    } else {
-                        closeMemberDetail();
-                        closeResetConfirm();
-                    }
-                } else if (currentPreviewCardId) {
-                    if (e.key === 'ArrowLeft') stepCardPreview(-1);
-                    if (e.key === 'ArrowRight') stepCardPreview(1);
-                }
-            });
-        }
-
-        /* =====================================================================
-           18. 固定深空背景：多層次像素閃爍星星與霓虹流星雨
-           ===================================================================== */
-        function initStarfield() {
-            const canvas = document.getElementById('starfieldCanvas');
-            if (!canvas) return;
+            const canvas = document.getElementById('scytheCanvas');
+            if (!zone || !packBody || !canvas) return;
             const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-
-            let stars = [];
-            let meteors = [];
-            let nextMeteorTime = performance.now() + 900;
-
-            const starColors = ['#ffffff', '#e0f2fe', '#67e8f9', '#f9a8d4', '#d8b4fe', '#fef08a'];
-
-            function buildStars() {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-                const count = Math.min(220, Math.max(95, Math.floor((canvas.width * canvas.height) / 7200)));
-                stars = [];
-                for (let i = 0; i < count; i++) {
-                    const roll = Math.random();
-                    stars.push({
-                        x: Math.floor(Math.random() * canvas.width),
-                        y: Math.floor(Math.random() * canvas.height),
-                        size: roll > 0.88 ? 4 : roll > 0.55 ? 3 : 2,
-                        isCross: roll > 0.84,
-                        color: starColors[Math.floor(Math.random() * starColors.length)],
-                        phase: Math.random() * Math.PI * 2,
-                        speed: 0.0012 + Math.random() * 0.0028,
-                        driftY: 0.04 + Math.random() * 0.1
-                    });
-                }
-            }
-
-            function spawnMeteor() {
-                const startX = canvas.width * (0.2 + Math.random() * 0.85);
-                const startY = Math.random() * canvas.height * 0.42;
-                const speed = 7 + Math.random() * 5;
-                meteors.push({
-                    x: startX,
-                    y: startY,
-                    vx: -speed,
-                    vy: speed * (0.42 + Math.random() * 0.25),
-                    length: 55 + Math.random() * 55,
-                    color: Math.random() > 0.45 ? '#67e8f9' : '#f9a8d4',
-                    life: 1,
-                    decay: 0.015 + Math.random() * 0.01
-                });
-            }
-
-            function renderStarfield(now) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-                // 繪製多層次像素星星與十字星芒
-                for (let i = 0; i < stars.length; i++) {
-                    const s = stars[i];
-                    s.y -= s.driftY;
-                    if (s.y < -6) {
-                        s.y = canvas.height + 6;
-                        s.x = Math.floor(Math.random() * canvas.width);
-                    }
-                    const twinkle = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(now * s.speed + s.phase));
-                    ctx.globalAlpha = twinkle;
-                    ctx.fillStyle = s.color;
-
-                    const px = Math.round(s.x);
-                    const py = Math.round(s.y);
-                    if (s.isCross) {
-                        // 復古四角像素十字星
-                        const arm = s.size + 1;
-                        ctx.fillRect(px - arm, py, arm * 2 + 2, 2);
-                        ctx.fillRect(px, py - arm, 2, arm * 2 + 2);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(px, py, 2, 2);
-                    } else {
-                        ctx.fillRect(px, py, s.size, s.size);
-                    }
-                }
-
-                // 定時生成霓虹流星
-                if (now >= nextMeteorTime) {
-                    spawnMeteor();
-                    nextMeteorTime = now + 1800 + Math.random() * 2600;
-                }
-
-                // 繪製像素流星與尾跡
-                for (let i = meteors.length - 1; i >= 0; i--) {
-                    const m = meteors[i];
-                    m.x += m.vx;
-                    m.y += m.vy;
-                    m.life -= m.decay;
-                    if (m.life <= 0 || m.x < -120 || m.y > canvas.height + 120) {
-                        meteors.splice(i, 1);
-                        continue;
-                    }
-
-                    const steps = 10;
-                    for (let k = 0; k < steps; k++) {
-                        const frac = k / steps;
-                        const tx = Math.round(m.x - m.vx * frac * 5.2);
-                        const ty = Math.round(m.y - m.vy * frac * 5.2);
-                        const sz = Math.max(2, Math.round((1 - frac) * 5));
-                        ctx.globalAlpha = m.life * (1 - frac);
-                        ctx.fillStyle = k === 0 ? '#ffffff' : m.color;
-                        ctx.fillRect(tx, ty, sz, sz);
-                    }
-                }
-
-                ctx.globalAlpha = 1;
-                requestAnimationFrame(renderStarfield);
-            }
-
-            buildStars();
-            window.addEventListener('resize', buildStars);
-            requestAnimationFrame(renderStarfield);
-        }
-
-        /* =====================================================================
-           19. 藍紫粉紅黑五色像素愛心點擊特效與卡包／卡背星星裝飾
-               （PLAVE_HEART_COLORS、PIXEL_HEART_MAP、buildPixelHeartSvg
-                 已移至第 2 區供成員介紹與小卡共用）
-           ===================================================================== */
-        function buildTwinkleStarsHtml(variant = 'pack') {
-            const presets = variant === 'flap'
-                ? [
-                    { left: '12%', top: '26%', size: 11, color: '#ffffff', delay: '0s', dur: '1.8s' },
-                    { left: '34%', top: '48%', size: 8,  color: '#fde047', delay: '0.5s', dur: '2.2s' },
-                    { left: '66%', top: '30%', size: 10, color: '#e0f2fe', delay: '0.9s', dur: '1.9s' },
-                    { left: '84%', top: '52%', size: 12, color: '#ffffff', delay: '0.3s', dur: '2.4s' }
-                ]
-                : variant === 'card'
-                ? [
-                    { left: '12%', top: '12%', size: 12, color: '#ffffff', delay: '0s', dur: '1.9s' },
-                    { left: '80%', top: '14%', size: 10, color: '#fde047', delay: '0.6s', dur: '2.3s' },
-                    { left: '18%', top: '28%', size: 8,  color: '#67e8f9', delay: '1.1s', dur: '2.1s' },
-                    { left: '78%', top: '32%', size: 9,  color: '#f9a8d4', delay: '0.3s', dur: '1.8s' },
-                    { left: '14%', top: '72%', size: 10, color: '#d8b4fe', delay: '0.8s', dur: '2.4s' },
-                    { left: '82%', top: '76%', size: 12, color: '#ffffff', delay: '0.2s', dur: '2.0s' },
-                    { left: '48%', top: '16%', size: 9,  color: '#67e8f9', delay: '1.3s', dur: '2.5s' },
-                    { left: '46%', top: '82%', size: 11, color: '#fde047', delay: '0.5s', dur: '1.7s' }
-                ]
-                : [
-                    { left: '10%', top: '10%', size: 13, color: '#ffffff', delay: '0s', dur: '1.8s' },
-                    { left: '82%', top: '12%', size: 11, color: '#fde047', delay: '0.5s', dur: '2.2s' },
-                    { left: '22%', top: '26%', size: 9,  color: '#67e8f9', delay: '1.0s', dur: '2.0s' },
-                    { left: '74%', top: '28%', size: 10, color: '#f9a8d4', delay: '0.3s', dur: '2.4s' },
-                    { left: '12%', top: '70%', size: 10, color: '#d8b4fe', delay: '0.7s', dur: '1.9s' },
-                    { left: '84%', top: '74%', size: 13, color: '#ffffff', delay: '0.2s', dur: '2.3s' },
-                    { left: '34%', top: '82%', size: 9,  color: '#fde047', delay: '1.2s', dur: '2.1s' },
-                    { left: '66%', top: '80%', size: 8,  color: '#67e8f9', delay: '0.9s', dur: '1.7s' },
-                    { left: '48%', top: '14%', size: 10, color: '#ffffff', delay: '1.4s', dur: '2.5s' }
-                ];
-
-            return presets.map((st) => `
-                <svg viewBox="0 0 7 7" width="${st.size}" height="${st.size}" shape-rendering="crispEdges"
-                     class="pixel-twinkle-star"
-                     style="left:${st.left}; top:${st.top}; --tw-delay:${st.delay}; --tw-dur:${st.dur};"
-                     aria-hidden="true">
-                    <rect x="3" y="0" width="1" height="7" fill="${st.color}"/>
-                    <rect x="0" y="3" width="7" height="1" fill="${st.color}"/>
-                    <rect x="2" y="2" width="3" height="3" fill="${st.color}" opacity="0.55"/>
-                    <rect x="3" y="3" width="1" height="1" fill="#ffffff"/>
-                </svg>
-            `).join('');
-        }
-
-        function initPackDecor() {
-            const packHearts = document.getElementById('packFiveHearts');
-            const packStars = document.getElementById('packTwinkleLayer');
-            const packFlap = document.getElementById('packTopFlap');
-            if (packHearts) packHearts.innerHTML = buildFiveHeartsRowHtml(25);
-            if (packStars) packStars.innerHTML = buildTwinkleStarsHtml('pack');
-            if (packFlap) packFlap.innerHTML = buildTwinkleStarsHtml('flap');
-        }
-
-        function initHeartClickEffect() {
-            const canvas = document.getElementById('heartClickCanvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-
-            let hearts = [];
-            let animating = false;
 
             const resizeCanvas = () => {
                 canvas.width = window.innerWidth;
@@ -4103,91 +3730,350 @@
             resizeCanvas();
             window.addEventListener('resize', resizeCanvas);
 
-            function drawCanvasPixelHeart(x, y, unit, colorObj, alpha, scale) {
-                const u = unit * scale;
-                const w = 9 * u;
-                const h = 8 * u;
-                const ox = Math.round(x - w / 2);
-                const oy = Math.round(y - h / 2);
+            const updateSlice = (clientX, clientY, isStart = false) => {
+                const prevX = sliceState.x;
+                sliceState.vx = isStart ? 0 : (clientX - prevX);
+                sliceState.x = clientX;
+                sliceState.y = clientY;
 
-                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                const rect = packBody.getBoundingClientRect();
+                // 卡包微 3D 隨游標傾斜
+                const nx = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+                const ny = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+                if (!packSliced) {
+                    packBody.style.transform = `rotateX(${(-ny * 8).toFixed(1)}deg) rotateY(${(nx * 10).toFixed(1)}deg)`;
+                }
+
+                if (!sliceState.isDown || packSliced) return;
+
+                sliceState.trail.push({ x: clientX, y: clientY, life: 1 });
+                if (sliceState.trail.length > 18) sliceState.trail.shift();
+
+                if (Math.random() < 0.45) {
+                    sliceState.sparks.push({
+                        x: clientX + (Math.random() - 0.5) * 10,
+                        y: clientY + (Math.random() - 0.5) * 10,
+                        vx: (Math.random() - 0.5) * 3.5,
+                        vy: (Math.random() - 0.7) * 3.5,
+                        size: 2.5 + Math.random() * 2.5,
+                        color: Math.random() > 0.4 ? '#f9a8d4' : '#ffffff',
+                        life: 1
+                    });
+                }
+
+                // 放寬頂端切割感應高度（卡包上方 150px 內皆可流暢劃開）
+                const inTopBand = clientY >= rect.top - 26 && clientY <= rect.top + 145;
+                const inHorizBand = clientX >= rect.left - 36 && clientX <= rect.right + 36;
+                if (inTopBand && inHorizBand) {
+                    const clampedX = Math.max(rect.left, Math.min(rect.right, clientX));
+                    sliceState.minX = Math.min(sliceState.minX, clampedX);
+                    sliceState.maxX = Math.max(sliceState.maxX, clampedX);
+                    const span = sliceState.maxX - sliceState.minX;
+                    const pct = Math.min(100, Math.round((span / (rect.width * 0.68)) * 100));
+                    sliceState.progress = Math.max(sliceState.progress, pct);
+
+                    const bar = document.getElementById('sliceProgressBar');
+                    const text = document.getElementById('slicePercentText');
+                    if (bar) bar.style.width = `${sliceState.progress}%`;
+                    if (text) text.textContent = `${sliceState.progress}%`;
+
+                    if (sliceState.progress >= 100) {
+                        triggerPackSliced();
+                    }
+                }
+            };
+
+            zone.addEventListener('pointerenter', (e) => {
+                if (!gachaOpen || packSliced) return;
+                if (e.pointerType === 'mouse') {
+                    sliceState.hovering = true;
+                    sliceState.x = e.clientX;
+                    sliceState.y = e.clientY;
+                }
+            });
+
+            zone.addEventListener('pointerleave', () => {
+                sliceState.hovering = false;
+                if (!sliceState.isDown && !packSliced) {
+                    packBody.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                }
+            });
+
+            zone.addEventListener('pointerdown', (e) => {
+                if (!gachaOpen || packSliced) return;
+                ensureAudioCtx();
+                sliceState.isDown = true;
+                sliceState.hovering = true;
+                sliceState.minX = Infinity;
+                sliceState.maxX = -Infinity;
+                updateSlice(e.clientX, e.clientY, true);
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!gachaOpen || packSliced) return;
+                if (sliceState.isDown || sliceState.hovering) {
+                    updateSlice(e.clientX, e.clientY, false);
+                }
+            });
+
+            const endSlice = () => {
+                sliceState.isDown = false;
+            };
+            window.addEventListener('pointerup', endSlice);
+            window.addEventListener('pointercancel', endSlice);
+
+            const renderScytheLoop = () => {
+                if (gachaOpen && (sliceState.hovering || sliceState.isDown || sliceState.trail.length > 0 || sliceState.sparks.length > 0)) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    // 粉白刀光軌跡
+                    if (sliceState.trail.length > 1) {
+                        for (let i = 1; i < sliceState.trail.length; i++) {
+                            const p0 = sliceState.trail[i - 1];
+                            const p1 = sliceState.trail[i];
+                            ctx.beginPath();
+                            ctx.moveTo(p0.x, p0.y);
+                            ctx.lineTo(p1.x, p1.y);
+                            ctx.strokeStyle = `rgba(244, 143, 177, ${(p1.life * 0.85).toFixed(2)})`;
+                            ctx.lineWidth = Math.max(2, p1.life * 7);
+                            ctx.lineCap = 'round';
+                            ctx.stroke();
+
+                            ctx.beginPath();
+                            ctx.moveTo(p0.x, p0.y);
+                            ctx.lineTo(p1.x, p1.y);
+                            ctx.strokeStyle = `rgba(255, 255, 255, ${(p1.life * 0.9).toFixed(2)})`;
+                            ctx.lineWidth = Math.max(1, p1.life * 3);
+                            ctx.stroke();
+                        }
+                    }
+
+                    sliceState.trail.forEach(p => { p.life -= 0.08; });
+                    sliceState.trail = sliceState.trail.filter(p => p.life > 0);
+
+                    // 細緻星屑粒子
+                    sliceState.sparks.forEach((s) => {
+                        s.x += s.vx;
+                        s.y += s.vy;
+                        s.vy += 0.16;
+                        s.life -= 0.035;
+                        ctx.globalAlpha = Math.max(0, s.life);
+                        ctx.fillStyle = s.color;
+                        ctx.fillRect(Math.round(s.x), Math.round(s.y), Math.round(s.size), Math.round(s.size));
+                    });
+                    ctx.globalAlpha = 1;
+                    sliceState.sparks = sliceState.sparks.filter(s => s.life > 0);
+
+                    // 繪製極簡風 PLLI 鐮刀
+                    if (!packSliced && (sliceState.hovering || sliceState.isDown)) {
+                        const tilt = Math.max(-0.45, Math.min(0.45, sliceState.vx * 0.025));
+                        drawMinimalPlliScythe(ctx, sliceState.x, sliceState.y, tilt);
+                    }
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+                requestAnimationFrame(renderScytheLoop);
+            };
+            requestAnimationFrame(renderScytheLoop);
+        }
+
+        /* =====================================================================
+           16. 全站點擊彈出藍、紫、粉、紅、黑五個像素愛心特效
+           ===================================================================== */
+        function initClickHeartsEffect() {
+            const canvas = document.getElementById('heartClickCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const hearts = [];
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resize();
+            window.addEventListener('resize', resize);
+
+            const drawPixelHeartOnCanvas = (x, y, pxSize, colorObj, alpha) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, alpha);
+                const offsetX = x - (9 * pxSize) / 2;
+                const offsetY = y - (8 * pxSize) / 2;
                 for (let r = 0; r < PIXEL_HEART_MAP.length; r++) {
                     const row = PIXEL_HEART_MAP[r];
                     for (let c = 0; c < row.length; c++) {
                         const ch = row[c];
                         if (ch === '.') continue;
                         ctx.fillStyle = ch === 'O' ? colorObj.outline : ch === 'H' ? colorObj.shine : colorObj.fill;
-                        ctx.fillRect(
-                            Math.round(ox + c * u),
-                            Math.round(oy + r * u),
-                            Math.ceil(u),
-                            Math.ceil(u)
-                        );
+                        ctx.fillRect(Math.round(offsetX + c * pxSize), Math.round(offsetY + r * pxSize), pxSize, pxSize);
                     }
                 }
-            }
+                ctx.restore();
+            };
 
-            function renderHearts() {
+            window.addEventListener('pointerdown', (e) => {
+                // 五顆代表色像素愛心呈扇形向上彈出
+                const spreadAngles = [-0.62, -0.31, 0, 0.31, 0.62];
+                PLAVE_HEART_COLORS.forEach((colorObj, i) => {
+                    const angle = -Math.PI / 2 + spreadAngles[i] + (Math.random() - 0.5) * 0.14;
+                    const speed = 3.1 + Math.random() * 1.4;
+                    hearts.push({
+                        x: e.clientX,
+                        y: e.clientY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.8,
+                        pxSize: 2,
+                        colorObj,
+                        life: 1
+                    });
+                });
+            }, { passive: true });
+
+            const tick = () => {
+                if (hearts.length > 0) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    for (let i = hearts.length - 1; i >= 0; i--) {
+                        const h = hearts[i];
+                        h.x += h.vx;
+                        h.y += h.vy;
+                        h.vy += 0.11;
+                        h.life -= 0.022;
+                        if (h.life <= 0) {
+                            hearts.splice(i, 1);
+                            continue;
+                        }
+                        drawPixelHeartOnCanvas(h.x, h.y, h.pxSize, h.colorObj, h.life);
+                    }
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+
+        /* =====================================================================
+           17. 固定深空背景閃爍星星與流星雨畫布
+           ===================================================================== */
+        function initStarfield() {
+            const canvas = document.getElementById('starfieldCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let stars = [];
+            let meteors = [];
+
+            const buildStars = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                const count = Math.min(130, Math.max(55, Math.floor((canvas.width * canvas.height) / 14000)));
+                const palette = ['#ffffff', '#e0f2fe', '#f5d0fe', '#fef08a', '#bae6fd'];
+                stars = Array.from({ length: count }, () => ({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() > 0.78 ? 3 : 2,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.015 + Math.random() * 0.028,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                }));
+            };
+
+            buildStars();
+            window.addEventListener('resize', buildStars);
+
+            const spawnMeteor = () => {
+                meteors.push({
+                    x: Math.random() * canvas.width * 0.9 + canvas.width * 0.1,
+                    y: Math.random() * canvas.height * 0.35,
+                    vx: -(6 + Math.random() * 4),
+                    vy: 3 + Math.random() * 2.5,
+                    len: 55 + Math.random() * 45,
+                    life: 1
+                });
+            };
+
+            const animateStars = () => {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                for (let i = hearts.length - 1; i >= 0; i--) {
-                    const h = hearts[i];
-                    h.age += 1;
-                    h.x += h.vx + Math.sin(h.age * 0.14 + h.phase) * 0.35;
-                    h.y += h.vy;
-                    h.vy += 0.085; // 輕柔重力弧線
-                    h.life -= h.decay;
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.phase += s.speed;
+                    const alpha = 0.25 + ((Math.sin(s.phase) + 1) * 0.5) * 0.75;
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = s.color;
+                    ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+                }
 
-                    if (h.life <= 0) {
-                        hearts.splice(i, 1);
+                if (Math.random() < 0.012 && meteors.length < 3) {
+                    spawnMeteor();
+                }
+
+                for (let i = meteors.length - 1; i >= 0; i--) {
+                    const m = meteors[i];
+                    m.x += m.vx;
+                    m.y += m.vy;
+                    m.life -= 0.018;
+                    if (m.life <= 0 || m.x < -120 || m.y > canvas.height + 120) {
+                        meteors.splice(i, 1);
                         continue;
                     }
-
-                    const popScale = h.age < 7 ? 0.65 + (h.age / 7) * 0.45 : 1.0 - (1 - h.life) * 0.15;
-                    drawCanvasPixelHeart(h.x, h.y, h.unit, h.color, h.life, popScale);
+                    const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${m.life.toFixed(2)})`);
+                    grad.addColorStop(0.4, `rgba(103, 232, 249, ${(m.life * 0.7).toFixed(2)})`);
+                    grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(m.x, m.y);
+                    ctx.lineTo(m.x - m.vx * (m.len / 8), m.y - m.vy * (m.len / 8));
+                    ctx.stroke();
                 }
 
                 ctx.globalAlpha = 1;
-                if (hearts.length > 0) {
-                    requestAnimationFrame(renderHearts);
-                } else {
-                    animating = false;
+                requestAnimationFrame(animateStars);
+            };
+            requestAnimationFrame(animateStars);
+        }
+
+        /* =====================================================================
+           18. 全域外部點擊收合、鍵盤快捷鍵與啟動初始化
+           ===================================================================== */
+        function initGlobalShortcuts() {
+            // 點擊光碟機或導覽列外部自動收合（使用 composedPath 避免切換曲目時誤關）
+            document.addEventListener('click', (e) => {
+                const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+                const dock = document.getElementById('cdDock');
+                const nav = document.getElementById('navContainer');
+
+                if (dock && (appState.cdPinned || appState.cdLidOpen)) {
+                    const insideDock = path.includes(dock) || dock.contains(e.target);
+                    if (!insideDock) closeCdDock();
                 }
-            }
-
-            // 只要點擊或觸控畫面任意位置，即扇形彈出藍、紫、粉、紅、黑五顆像素愛心
-            window.addEventListener('pointerdown', (e) => {
-                const baseX = e.clientX;
-                const baseY = e.clientY;
-                const total = PLAVE_HEART_COLORS.length;
-
-                PLAVE_HEART_COLORS.forEach((colorObj, idx) => {
-                    // 均勻呈扇形向上飛散，確保五個顏色同時清楚可見
-                    const spread = (idx - (total - 1) / 2); // -2, -1, 0, 1, 2
-                    const angle = -Math.PI / 2 + spread * 0.34 + (Math.random() - 0.5) * 0.1;
-                    const speed = 2.7 + Math.abs(spread) * 0.25 + Math.random() * 0.9;
-                    hearts.push({
-                        x: baseX + spread * 6,
-                        y: baseY - 4,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed - 0.5,
-                        unit: 2.3 + Math.random() * 0.5,
-                        color: colorObj,
-                        life: 1,
-                        decay: 0.017 + Math.random() * 0.005,
-                        age: 0,
-                        phase: Math.random() * Math.PI * 2
-                    });
-                });
-
-                // 避免連續狂點導致粒子過多
-                if (hearts.length > 150) {
-                    hearts.splice(0, hearts.length - 150);
+                if (nav && appState.navOpen) {
+                    const insideNav = path.includes(nav) || nav.contains(e.target);
+                    if (!insideNav) closeNav();
                 }
+            });
 
-                if (!animating) {
-                    animating = true;
-                    requestAnimationFrame(renderHearts);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const resetModal = document.getElementById('resetConfirmModal');
+                    const previewModal = document.getElementById('cardPreviewModal');
+                    const memberModal = document.getElementById('memberDetailModal');
+                    if (resetModal && !resetModal.classList.contains('hidden')) {
+                        closeResetConfirm();
+                    } else if (previewModal && !previewModal.classList.contains('hidden')) {
+                        closeCardPreview();
+                    } else if (memberModal && !memberModal.classList.contains('hidden')) {
+                        closeMemberDetail();
+                    } else if (gachaOpen) {
+                        closeGachaModal();
+                    } else {
+                        closeNav();
+                        closeCdDock();
+                    }
+                } else if (activePreviewCardId) {
+                    if (e.key === 'ArrowLeft') stepCardPreview(-1);
+                    else if (e.key === 'ArrowRight') stepCardPreview(1);
                 }
             });
         }
@@ -4195,26 +4081,19 @@
         window.onload = function () {
             loadSavedState();
             initActiveDiscThumb();
+            populatePackDecorations();
             syncPlayerUI();
-            renderMembersPage();
-            renderCollectionPage();
-            renderAchievementsPage();
-            initPackDecor();
-
-            // 標記預設首頁導覽按鈕
-            document.querySelectorAll('.nav-link-btn').forEach((btn) => {
-                const isAct = btn.dataset.page === 'home';
-                btn.classList.toggle('bg-cyan-500/30', isAct);
-                btn.classList.toggle('border-cyan-300', isAct);
-                btn.classList.toggle('text-cyan-200', isAct);
-            });
-
+            renderMembers();
+            renderCollectionFilters();
+            renderCollection();
+            renderAchievements();
+            updateNavActiveState('home');
             initCdHoverControls();
             initPackSlicingEvents();
-            initCardPreviewTilt();
-            initGlobalShortcuts();
+            initPreviewCardTilt();
+            initClickHeartsEffect();
             initStarfield();
-            initHeartClickEffect();
+            initGlobalShortcuts();
             loadYouTubeApi();
         };
     </script>
