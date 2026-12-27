@@ -1,0 +1,4222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLAVE | A to T</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入像素風字體（DotGothic16 支援中文與日韓、Press Start 2P 負責復古英數） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* =====================================================================
+           1. 全域星際霓虹像素風格基礎設定與圖層順序
+           ===================================================================== */
+        :root {
+            --bg-top: #07051a;
+            --bg-mid: #130b33;
+            --bg-bottom: #06162d;
+            --neon-cyan: #22d3ee;
+            --neon-pink: #f472b6;
+            --neon-purple: #c084fc;
+            --neon-yellow: #fde047;
+            --panel-bg: rgba(15, 11, 38, 0.84);
+            --panel-border: rgba(103, 232, 249, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: 'DotGothic16', 'Noto Sans TC', monospace;
+            letter-spacing: 0.06em;
+            word-spacing: 0.06em;
+            line-height: 1.65;
+            font-synthesis-weight: none; /* 避免瀏覽器對像素字體偽粗體加寬導致字元黏連 */
+            color: #f8fafc;
+            background: transparent; /* 透明以確保下方星空與流星畫布不被遮蓋 */
+        }
+
+        h1, h2, h3, strong, .font-bold {
+            letter-spacing: 0.07em;
+        }
+
+        /* 第 0 層：固定深空星際漸層背景（不隨歌曲變色） */
+        #spaceBackdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 80% 55% at 20% 15%, rgba(168, 85, 247, 0.24), transparent 65%),
+                radial-gradient(ellipse 75% 50% at 85% 25%, rgba(34, 211, 238, 0.18), transparent 65%),
+                radial-gradient(ellipse 70% 50% at 50% 95%, rgba(244, 114, 182, 0.18), transparent 65%),
+                linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+            pointer-events: none;
+        }
+
+        /* 第 1 層：細微復古像素網格與 CRT 掃描紋理 */
+        #pixelGridOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+        }
+
+        /* 第 2 層：閃爍星星與流星雨畫布 */
+        #starfieldCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            image-rendering: pixelated;
+        }
+
+        /* 內容主層 */
+        #appShell {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            transition: filter 0.35s ease;
+        }
+
+        /* 抽卡或放大彈窗開啟時模糊背景頁面 */
+        body.gacha-open #appShell,
+        body.preview-open #appShell,
+        body.member-open #appShell {
+            filter: blur(10px) brightness(0.65);
+        }
+
+        /* 輔助像素邊框與陰影類別 */
+        .font-pixel-en {
+            font-family: 'Press Start 2P', 'DotGothic16', monospace;
+            letter-spacing: 0.08em;
+        }
+
+        .border-3 {
+            border-width: 3px;
+            border-style: solid;
+        }
+
+        .pixel-panel {
+            background: var(--panel-bg);
+            border: 3px solid var(--panel-border);
+            box-shadow:
+                0 6px 0 rgba(5, 3, 20, 0.9),
+                0 0 22px rgba(34, 211, 238, 0.14),
+                inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+        }
+
+        .pixel-btn {
+            border: 3px solid #f8fafc;
+            box-shadow: 0 4px 0 #09061a, 0 0 14px rgba(34, 211, 238, 0.25);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+
+        .pixel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #09061a, 0 0 20px rgba(244, 114, 182, 0.45);
+            filter: brightness(1.08);
+        }
+
+        .pixel-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #09061a;
+        }
+
+        .neon-text {
+            text-shadow:
+                0 0 8px rgba(34, 211, 238, 0.8),
+                0 0 20px rgba(192, 132, 252, 0.55),
+                3px 3px 0 #09061a;
+        }
+
+        .neon-pink-text {
+            text-shadow:
+                0 0 8px rgba(244, 114, 182, 0.85),
+                2px 2px 0 #09061a;
+        }
+
+        /* 滿版封面裁切（徹底消除光碟／專輯黑邊） */
+        .cover-bleed-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            transform: scale(1.06);
+            transition: transform 0.25s ease;
+        }
+
+        .cover-bleed-img.is-letterbox-zoom {
+            transform: scale(1.42);
+        }
+
+        /* 自訂細長像素捲軸 */
+        .pixel-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .pixel-scroll::-webkit-scrollbar-track {
+            background: rgba(9, 6, 26, 0.7);
+            border-radius: 999px;
+        }
+        .pixel-scroll::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #22d3ee, #c084fc);
+            border-radius: 999px;
+            border: 2px solid rgba(9, 6, 26, 0.9);
+        }
+
+        /* =====================================================================
+           2. 左上角隱藏彈出式 3D 半透明光碟機（復古方型壓克力 3D 原版樣式）
+           ===================================================================== */
+        .cd-dock {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            pointer-events: none; /* 空白處不攔截點擊與偵測 */
+        }
+
+        .cd-mini-bar {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px 6px 6px;
+            border-radius: 14px;
+            background: rgba(12, 9, 34, 0.88);
+            border: 3px solid rgba(103, 232, 249, 0.65);
+            box-shadow: 0 4px 0 #050314, 0 0 18px rgba(34, 211, 238, 0.28);
+            backdrop-filter: blur(8px);
+            max-width: min(74vw, 310px);
+        }
+
+        .cd-title-trigger {
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            min-width: 0;
+            flex: 1;
+            transition: background 0.18s ease;
+        }
+        .cd-title-trigger:hover {
+            background: rgba(34, 211, 238, 0.14);
+        }
+
+        /* 彈出層採 absolute 定位，隱藏時 pointer-events: none 不撐大感應區 */
+        .cd-popup-layer {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            width: min(88vw, 272px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-10px) scale(0.94);
+            transform-origin: top left;
+            transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+        }
+
+        .cd-dock.is-hovered .cd-popup-layer,
+        .cd-dock.is-pinned .cd-popup-layer,
+        .cd-dock.is-lid-open .cd-popup-layer {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        /* 原版 3D 透視舞台 */
+        .cd-deck-stage {
+            perspective: 950px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 3D 半透明方型壓克力光碟機本體 */
+        .cd-deck-body {
+            position: relative;
+            width: 224px;
+            height: 224px;
+            border-radius: 22px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(167, 139, 250, 0.16) 45%, rgba(34, 211, 238, 0.18) 100%);
+            border: 3px solid rgba(255, 255, 255, 0.55);
+            box-shadow:
+                0 10px 0 rgba(14, 10, 40, 0.85),
+                0 18px 34px rgba(0, 0, 0, 0.55),
+                0 0 26px rgba(34, 211, 238, 0.28),
+                inset 0 2px 12px rgba(255, 255, 255, 0.3),
+                inset 0 -6px 14px rgba(15, 10, 42, 0.55);
+            backdrop-filter: blur(10px);
+            transform-style: preserve-3d;
+            transform: rotateX(10deg) rotateY(-8deg);
+            cursor: pointer;
+            overflow: visible;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+
+        .cd-deck-body:hover {
+            transform: rotateX(5deg) rotateY(-4deg) translateY(-2px);
+            box-shadow:
+                0 12px 0 rgba(14, 10, 40, 0.85),
+                0 22px 38px rgba(0, 0, 0, 0.6),
+                0 0 34px rgba(244, 114, 182, 0.38),
+                inset 0 2px 14px rgba(255, 255, 255, 0.35);
+        }
+
+        .cd-dock.is-lid-open .cd-deck-body {
+            transform: rotateX(16deg) rotateY(0deg);
+        }
+
+        /* 機殼四角像素螺絲鉚釘 */
+        .cd-screw {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #f8fafc, #64748b);
+            border: 1px solid rgba(15, 23, 42, 0.8);
+            pointer-events: none;
+            z-index: 3;
+        }
+        .cd-screw-tl { top: 9px; left: 9px; }
+        .cd-screw-tr { top: 9px; right: 9px; }
+        .cd-screw-bl { bottom: 9px; left: 9px; }
+        .cd-screw-br { bottom: 9px; right: 9px; }
+
+        /* 光碟槽與內部雷射讀寫軌 */
+        .cd-disc-bay {
+            position: relative;
+            width: 174px;
+            height: 174px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(6, 4, 22, 0.92) 18%, rgba(28, 19, 60, 0.72) 68%, rgba(103, 232, 249, 0.22) 100%);
+            border: 3px solid rgba(255, 255, 255, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 12px rgba(34, 211, 238, 0.25);
+        }
+
+        /* 滿版原圖光碟 */
+        .cd-disc {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #140f2d;
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
+            animation: discSpin 9s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .cd-disc.is-spinning {
+            animation-play-state: running;
+        }
+
+        @keyframes discSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .cd-holo-sheen {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                rgba(255, 255, 255, 0.0) 0deg,
+                rgba(34, 211, 238, 0.24) 40deg,
+                rgba(255, 255, 255, 0.0) 90deg,
+                rgba(244, 114, 182, 0.24) 200deg,
+                rgba(253, 224, 71, 0.16) 240deg,
+                rgba(255, 255, 255, 0.0) 310deg
+            );
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+
+        .cd-spindle {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #07051a 0 36%, rgba(226, 232, 240, 0.92) 38% 62%, rgba(34, 211, 238, 0.72) 64% 100%);
+            border: 2px solid rgba(255, 255, 255, 0.88);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        /* 3D 半透明壓克力掀蓋（可清楚看見內部光碟，點擊向上掀開） */
+        .cd-lid {
+            position: absolute;
+            inset: -2px;
+            border-radius: 22px;
+            background:
+                linear-gradient(125deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.08) 32%, rgba(192, 132, 252, 0.08) 65%, rgba(34, 211, 238, 0.18) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+            box-shadow:
+                inset 0 2px 1px rgba(255, 255, 255, 0.65),
+                inset 0 -2px 8px rgba(34, 211, 238, 0.18),
+                0 6px 16px rgba(0, 0, 0, 0.3);
+            transform-origin: top center;
+            transform: rotateX(0deg) translateZ(8px);
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+            z-index: 8;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px 14px;
+            pointer-events: none;
+        }
+
+        .cd-dock.is-lid-open .cd-lid {
+            transform: rotateX(72deg) translateZ(8px) translateY(-6px);
+            opacity: 0.82;
+        }
+
+        /* 光碟機下方精簡控制與選歌抽屜 */
+        .cd-control-card {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 16px;
+            background: rgba(12, 9, 34, 0.9);
+            border: 3px solid rgba(192, 132, 252, 0.65);
+            box-shadow: 0 6px 0 #050314, 0 0 22px rgba(192, 132, 252, 0.25);
+            backdrop-filter: blur(10px);
+        }
+
+        /* 上下滑動選歌抽屜 */
+        .cd-song-drawer {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            margin-top: 0;
+            transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, margin-top 0.3s ease;
+        }
+
+        .cd-dock.is-lid-open .cd-song-drawer {
+            max-height: 245px;
+            opacity: 1;
+            margin-top: 10px;
+        }
+
+        /* =====================================================================
+           3. 右上角隱藏式動態導覽列（點擊按鈕向左滑出）
+           ===================================================================== */
+        .nav-container {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 70;
+            display: flex;
+            align-items: flex-start;
+            flex-direction: row-reverse;
+            gap: 8px;
+        }
+
+        .nav-drawer {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 14px;
+            background: rgba(12, 9, 34, 0.92);
+            border: 3px solid rgba(244, 114, 182, 0.72);
+            box-shadow: 0 5px 0 #050314, 0 0 20px rgba(244, 114, 182, 0.28);
+            backdrop-filter: blur(10px);
+            max-width: calc(100vw - 82px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateX(28px) scale(0.94);
+            transform-origin: right center;
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, visibility 0.26s ease;
+        }
+
+        .nav-container.is-open .nav-drawer {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateX(0) scale(1);
+        }
+
+        .nav-link-btn {
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.16s ease;
+        }
+        .nav-link-btn:hover {
+            border-color: #67e8f9;
+            background: rgba(34, 211, 238, 0.2);
+            transform: translateY(-1px);
+        }
+
+        /* =====================================================================
+           4. 頁面切換動態效果
+           ===================================================================== */
+        .page-view {
+            display: none;
+            animation: pageEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .page-view.is-active {
+            display: block;
+        }
+
+        @keyframes pageEnter {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* =====================================================================
+           5. 3D 抽卡卡包、3D 翻牌小卡與圖鑑放大預覽
+           ===================================================================== */
+        .pack-3d-stage {
+            perspective: 1100px;
+            touch-action: none;
+            user-select: none;
+            cursor: none;
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .pack-3d-stage {
+                cursor: default;
+            }
+        }
+
+        .pack-3d-body {
+            position: relative;
+            width: 240px;
+            height: 336px;
+            border-radius: 18px;
+            transform-style: preserve-3d;
+            transition: transform 0.22s ease;
+            box-shadow: 0 22px 45px rgba(0, 0, 0, 0.65), 0 0 36px rgba(192, 132, 252, 0.45);
+        }
+
+        .pack-top-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 76px;
+            border-radius: 18px 18px 4px 4px;
+            background: linear-gradient(135deg, #f472b6 0%, #c084fc 50%, #38bdf8 100%);
+            border: 4px solid #fdf4ff;
+            border-bottom: 3px dashed #fde047;
+            transform-origin: left center;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pack-lower-body {
+            position: absolute;
+            top: 72px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 4px 4px 18px 18px;
+            background: linear-gradient(160deg, #1e1248 0%, #3b1c78 48%, #0f2a57 100%);
+            border: 4px solid #e9d5ff;
+            border-top: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 16px;
+            transition: transform 0.6s ease, opacity 0.6s ease;
+        }
+
+        .pack-foil-sheen {
+            position: absolute;
+            inset: -40%;
+            background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.24) 48%, rgba(34, 211, 238, 0.18) 54%, transparent 66%);
+            animation: foilSweep 3.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes foilSweep {
+            0%, 100% { transform: translateX(-35%) rotate(8deg); }
+            50% { transform: translateX(35%) rotate(8deg); }
+        }
+
+        .pack-3d-body.is-sliced .pack-top-flap {
+            transform: translate(-38px, -78px) rotate(-26deg) rotateX(35deg);
+            opacity: 0;
+        }
+
+        .pack-3d-body.is-sliced .pack-lower-body {
+            transform: translateY(20px) scale(0.96);
+            opacity: 0.2;
+        }
+
+        /* 3D 翻開小卡槽 */
+        .card-3d-slot {
+            width: 100%;
+            max-width: 225px;
+            aspect-ratio: 3 / 4.2;
+            perspective: 1000px;
+            transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1), aspect-ratio 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 橫式小卡與直播經典影片：抽出來先呈直式，翻開後平滑轉為橫式 */
+        .card-3d-slot.is-landscape-revealed {
+            max-width: 280px;
+            aspect-ratio: 4.2 / 3;
+        }
+
+        .card-3d-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+
+        .card-3d-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            border: 4px solid #e2e8f0;
+        }
+
+        .card-face-back {
+            transform: rotateY(0deg);
+            background:
+                radial-gradient(circle at 50% 40%, rgba(192, 132, 252, 0.45), transparent 65%),
+                linear-gradient(145deg, #120933, #241257 50%, #091d3e);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+        }
+
+        .card-face-front {
+            transform: rotateY(180deg);
+            background: #0d0924;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
+        }
+
+        /* 梗圖（???）不符合比例時置中並加上質感相框邊框 */
+        .meme-framed-stage {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.16), transparent 68%),
+                linear-gradient(160deg, #160d34 0%, #0a071c 100%);
+        }
+
+        .meme-framed-box {
+            width: 100%;
+            max-height: 100%;
+            padding: 5px;
+            border-radius: 10px;
+            background: #09061a;
+            border: 3px solid #fde047;
+            box-shadow: 0 0 16px rgba(253, 224, 71, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .meme-framed-box img {
+            width: 100%;
+            height: auto;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 6px;
+            display: block;
+        }
+
+        /* 圖鑑放大 3D 小卡 */
+        .preview-card-tilt {
+            position: relative;
+            width: min(82vw, 310px);
+            aspect-ratio: 3 / 4.2;
+            border-radius: 20px;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.14s ease-out, width 0.3s ease, aspect-ratio 0.3s ease;
+            border: 5px solid #e2e8f0;
+            background: #0d0924;
+            will-change: transform;
+        }
+
+        .preview-card-tilt.is-landscape {
+            width: min(86vw, 490px);
+            aspect-ratio: 4.2 / 3;
+        }
+
+        /* 稀有度外框發光 */
+        .rarity-SSR {
+            border-color: #fde047 !important;
+            box-shadow: 0 0 22px rgba(253, 224, 71, 0.62), 0 10px 24px rgba(0, 0, 0, 0.55);
+        }
+        .rarity-SR {
+            border-color: #e879f9 !important;
+            box-shadow: 0 0 18px rgba(232, 121, 249, 0.48), 0 10px 24px rgba(0, 0, 0, 0.55);
+        }
+        .rarity-R {
+            border-color: #67e8f9 !important;
+            box-shadow: 0 0 14px rgba(103, 232, 249, 0.38), 0 10px 24px rgba(0, 0, 0, 0.55);
+        }
+
+        .preview-holo-glare {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            mix-blend-mode: screen;
+        }
+
+        /* 鐮刀與刀光畫布 */
+        #scytheCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 120;
+            pointer-events: none;
+        }
+
+        /* 全站點擊五色像素愛心特效畫布 */
+        #heartClickCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 130;
+            pointer-events: none;
+            image-rendering: pixelated;
+        }
+
+        /* 卡包與卡背的像素閃爍星星 */
+        .pixel-twinkle-star {
+            position: absolute;
+            pointer-events: none;
+            image-rendering: pixelated;
+            animation: pixelTwinkle var(--tw-dur, 2.2s) ease-in-out var(--tw-delay, 0s) infinite;
+        }
+        @keyframes pixelTwinkle {
+            0%, 100% { opacity: 0.22; transform: scale(0.72); }
+            50% { opacity: 1; transform: scale(1.18); }
+        }
+
+        /* 右側成就滑入通知 */
+        .achievement-toast {
+            animation: toastSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .achievement-toast.is-leaving {
+            animation: toastSlideOut 0.35s ease forwards;
+        }
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateX(120%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes toastSlideOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(120%); }
+        }
+
+        /* 浮動抽卡按鈕微呼吸 */
+        .gacha-fab {
+            animation: fabFloat 2.8s ease-in-out infinite;
+        }
+        @keyframes fabFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+    </style>
+    <!-- 提前於 head 註冊縮圖降級與去黑邊函數，避免圖片快取過快載入時觸發 ReferenceError -->
+    <script>
+        window.THUMB_STAGES = [
+            { stage: 'maxres', file: 'maxresdefault.jpg', zoom: false },
+            { stage: 'sd',     file: 'sddefault.jpg',     zoom: true  },
+            { stage: 'hq',     file: 'hqdefault.jpg',     zoom: true  },
+            { stage: 'mq',     file: 'mqdefault.jpg',     zoom: false }
+        ];
+
+        window.getThumbUrl = function getThumbUrl(vid, stage) {
+            const s = stage || 'maxres';
+            const info = window.THUMB_STAGES.find(function (item) { return item.stage === s; }) || window.THUMB_STAGES[0];
+            return 'https://i.ytimg.com/vi/' + vid + '/' + info.file;
+        };
+
+        window.handleThumbLoad = function handleThumbLoad(img) {
+            if (!img || !img.dataset) return;
+            const stage = img.dataset.stage || 'maxres';
+            // maxresdefault 不存在時 YouTube 會回傳 120x90 佔位圖，自動降級
+            if (stage === 'maxres' && img.naturalWidth > 0 && img.naturalWidth <= 120) {
+                window.handleThumbError(img);
+                return;
+            }
+            const info = window.THUMB_STAGES.find(function (item) { return item.stage === stage; });
+            const ratio = img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1.77;
+            // 4:3 圖檔（含黑邊）自動放大填滿消除黑邊
+            if ((info && info.zoom) || ratio < 1.55) {
+                img.classList.add('is-letterbox-zoom');
+            } else {
+                img.classList.remove('is-letterbox-zoom');
+            }
+        };
+
+        window.handleThumbError = function handleThumbError(img) {
+            if (!img || !img.dataset || img.dataset.fallbackDone === '1') return;
+            const vid = img.dataset.vid;
+            const curStage = img.dataset.stage || 'maxres';
+            const idx = window.THUMB_STAGES.findIndex(function (item) { return item.stage === curStage; });
+            if (vid && idx >= 0 && idx < window.THUMB_STAGES.length - 1) {
+                const next = window.THUMB_STAGES[idx + 1];
+                img.dataset.stage = next.stage;
+                img.src = window.getThumbUrl(vid, next.stage);
+            } else {
+                img.dataset.fallbackDone = '1';
+                img.onerror = null;
+                img.classList.remove('is-letterbox-zoom');
+                img.src = 'https://placehold.co/640x360/18133a/67e8f9?text=PLAVE';
+            }
+        };
+    </script>
+</head>
+<body class="selection:bg-pink-500/40 selection:text-white">
+    <!-- 背景三層：漸層深空 → 像素網格 → 閃爍星星與流星畫布 -->
+    <div id="spaceBackdrop"></div>
+    <div id="pixelGridOverlay"></div>
+    <canvas id="starfieldCanvas"></canvas>
+
+    <!-- 隱藏式背景 YouTube 官方播放器容器（保持有效尺寸以確保各瀏覽器可穩定播放） -->
+    <div aria-hidden="true" style="position:fixed; bottom:0; right:0; width:200px; height:113px; opacity:0.004; pointer-events:none; overflow:hidden; z-index:0;">
+        <div id="ytPlayerMount"></div>
+    </div>
+
+    <!-- ===================================================================
+         左上角：隱藏彈出式 3D 半透明光碟機
+         =================================================================== -->
+    <div id="cdDock" class="cd-dock">
+        <!-- 平常僅顯示播放鍵與歌名 -->
+        <div class="cd-mini-bar">
+            <button id="miniPlayBtn" type="button" onclick="togglePlayPause()"
+                class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-500 text-slate-950 border-2 border-white flex items-center justify-center text-base font-bold shadow cursor-pointer hover:brightness-110 active:scale-95 transition"
+                aria-label="播放或暫停音樂">
+                ▶
+            </button>
+            <div id="cdTitleTrigger" class="cd-title-trigger" title="滑鼠停留或點擊彈出 3D 光碟機">
+                <div class="text-[9px] text-cyan-300 font-pixel-en leading-none flex items-center gap-1.5">
+                    <span id="miniStatusDot" class="inline-block w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="miniStatusText">PAUSED</span>
+                </div>
+                <div id="miniSongTitle" class="text-xs sm:text-sm font-bold text-white truncate mt-0.5 leading-tight">
+                    Wait for you (기다릴게)
+                </div>
+            </div>
+        </div>
+
+        <!-- 彈出式 3D 半透明方型光碟機（absolute 不撐大感應區） -->
+        <div id="cdPopupLayer" class="cd-popup-layer">
+            <div class="cd-deck-stage">
+                <!-- 點擊掀蓋 3D 半透明方型壓克力光碟機 -->
+                <div id="cdDeckBody" class="cd-deck-body" onclick="toggleCdLid()" title="點擊打開光碟機換歌">
+                    <span class="cd-screw cd-screw-tl"></span>
+                    <span class="cd-screw cd-screw-tr"></span>
+                    <span class="cd-screw cd-screw-bl"></span>
+                    <span class="cd-screw cd-screw-br"></span>
+
+                    <!-- 光碟槽與滿版原圖光碟 -->
+                    <div class="cd-disc-bay">
+                        <div id="cdDiscEl" class="cd-disc">
+                            <img id="activeDiscImg"
+                                 src="https://i.ytimg.com/vi/cFm8fTRW_so/maxresdefault.jpg"
+                                 data-vid="cFm8fTRW_so"
+                                 data-stage="maxres"
+                                 alt="Wait for you (기다릴게)"
+                                 class="cover-bleed-img">
+                            <div class="cd-holo-sheen"></div>
+                        </div>
+                        <div class="cd-spindle"></div>
+                    </div>
+
+                    <!-- 半透明壓克力上蓋 -->
+                    <div class="cd-lid">
+                        <div class="flex items-center justify-between text-[8px] font-pixel-en text-white/95 drop-shadow">
+                            <span>PLAVE CD</span>
+                            <span id="cdLidHint" class="text-cyan-200">OPEN ▾</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[9px] text-white/95 drop-shadow">
+                            <span id="deckAlbumTag" class="truncate max-w-[130px] font-bold">ASTERUM</span>
+                            <span id="deckKindBadge" class="px-1.5 py-0.5 rounded bg-slate-950/60 border border-cyan-300/70 text-[8px]">MV</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 精簡曲目列與上下滑動選歌抽屜 -->
+                <div class="cd-control-card">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div id="deckSongTitle" class="text-xs font-bold text-white truncate">Wait for you (기다릴게)</div>
+                            <div id="audioNotice" class="text-[10px] text-cyan-200/80 truncate">官方 YT 音源・播完自動接續下一首</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="prevSong()" title="上一首"
+                                class="w-6 h-6 rounded-md bg-slate-900 border border-cyan-400/50 text-cyan-200 text-[10px] hover:bg-cyan-500/25 transition">⏮</button>
+                            <button type="button" onclick="nextSong(true)" title="下一首"
+                                class="w-6 h-6 rounded-md bg-slate-900 border border-cyan-400/50 text-cyan-200 text-[10px] hover:bg-cyan-500/25 transition">⏭</button>
+                            <a id="deckMvLink" href="https://www.youtube.com/watch?v=cFm8fTRW_so" target="_blank" rel="noopener noreferrer" title="開啟官方 MV"
+                               class="px-1.5 h-6 inline-flex items-center rounded-md bg-red-500/25 border border-red-400/70 text-red-100 text-[9px] hover:bg-red-500/40 transition">
+                                MV↗
+                            </a>
+                            <button type="button" id="closeCdDockBtn" onclick="closeCdDock()" title="收合光碟機"
+                                class="w-6 h-6 rounded-md bg-slate-900 border border-pink-400/60 text-pink-200 text-[10px] hover:bg-pink-500/25 transition">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- 上下滑動選歌抽屜（開蓋展開） -->
+                    <div id="cdSongDrawer" class="cd-song-drawer">
+                        <div class="flex items-center justify-between text-[10px] text-pink-200 mb-1.5 pt-2 border-t border-white/15">
+                            <span>上下滑動選歌（<span id="playableCountLabel">0</span> 首）</span>
+                            <button type="button" onclick="toggleCdLid()" class="text-cyan-300 hover:text-white underline">收合</button>
+                        </div>
+                        <div id="cdSongList" class="max-h-[205px] overflow-y-auto pixel-scroll pr-1 space-y-1.5">
+                            <!-- 由 JavaScript 動態填入 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         右上角：隱藏式動態導覽列（點擊按鈕向左展開）
+         =================================================================== -->
+    <nav id="navContainer" class="nav-container" aria-label="主導覽列">
+        <button id="navToggleBtn" type="button" onclick="toggleNav()"
+            class="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-pink-500/90 to-purple-600/90 border-3 border-white text-white text-xl font-bold shadow-[0_4px_0_#050314] hover:brightness-110 active:translate-y-0.5 transition flex items-center justify-center"
+            aria-label="展開或收合導覽選單">
+            <span id="navToggleIcon">☰</span>
+        </button>
+
+        <div id="navDrawer" class="nav-drawer">
+            <button type="button" data-page="home" onclick="navigateTo('home')"
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                介紹
+            </button>
+            <button type="button" data-page="members" onclick="navigateTo('members')"
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                成員介紹
+            </button>
+            <a href="https://www.youtube.com/@plave_official" target="_blank" rel="noopener noreferrer"
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-red-200 border-red-400/50 hover:bg-red-500/25 whitespace-nowrap">
+                官方 YT ↗
+            </a>
+            <button type="button" data-page="collection" onclick="navigateTo('collection')"
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                小卡圖鑑
+            </button>
+            <button type="button" data-page="achievements" onclick="navigateTo('achievements')"
+                class="nav-link-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                成就
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================
+         主應用程式頁面容器
+         =================================================================== -->
+    <div id="appShell" class="pt-20 pb-28 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+
+        <!-- 頁面 1：首頁（PLAVE 團體介紹與專輯） -->
+        <section id="page-home" class="page-view is-active space-y-10">
+            <!-- Hero 主視覺（已移除訊號標籤與右側插圖，僅保留出道日期等三格資訊） -->
+            <div class="pixel-panel rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="font-pixel-en text-4xl sm:text-6xl font-bold text-white neon-text leading-tight">
+                            PLAVE
+                        </h1>
+                        <div class="mt-2 font-pixel-en text-lg sm:text-2xl text-cyan-300 tracking-widest">
+                            A to T
+                        </div>
+                        <p class="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-3xl">
+                            PLAVE（플레이브）是由 <span class="text-cyan-300 font-bold">藝俊、諾亞、斑比、銀虎、河玟</span>
+                            五位成員組成的韓國虛擬男子偶像團體，團名結合「Play」與「Rêve（夢想）」意為「爲了實現自己的夢想而創造新的世界」，從
+                            <span class="text-pink-300 font-bold">ASTERUM</span> 出發來到<span class="text-purple-300 font-bold">TERRA(地球)</span>
+                        </p>
+                    </div>
+
+                    <!-- 團體關鍵資訊（三格） -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                        <div class="rounded-xl bg-slate-950/70 border-2 border-cyan-400/50 p-4 text-center sm:text-left">
+                            <div class="font-pixel-en text-lg sm:text-xl text-cyan-300">2023.03.12</div>
+                            <div class="text-xs text-slate-300 mt-1">出道日期</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-950/70 border-2 border-purple-400/50 p-4 text-center sm:text-left">
+                            <div class="font-pixel-en text-lg sm:text-xl text-purple-300">5 MEMBERS</div>
+                            <div class="text-xs text-slate-300 mt-1">成員</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-950/70 border-2 border-pink-400/50 p-4 text-center sm:text-left">
+                            <div class="font-pixel-en text-lg sm:text-xl text-pink-300">PLLI</div>
+                            <div class="text-xs text-slate-300 mt-1">官方粉絲名</div>
+                        </div>
+                    </div>
+
+                    <!-- 快速前往按鈕 -->
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <button type="button" onclick="navigateTo('members')"
+                            class="pixel-btn rounded-xl px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold">
+                            認識成員與 PLLI →
+                        </button>
+                        <button type="button" onclick="navigateTo('collection')"
+                            class="pixel-btn rounded-xl px-5 py-2.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-bold">
+                            查看小卡圖鑑
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 團體特色三欄介紹 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="pixel-panel rounded-2xl p-5 space-y-2.5 border-cyan-400/50">
+                    <div class="text-2xl">🎹</div>
+                    <h3 class="text-lg font-bold text-cyan-300">全自製音樂與編舞</h3>
+                    <p class="text-sm text-slate-200/90 leading-relaxed">
+                        五位成員皆深度參與作詞、作曲、製作與編舞創作，打造從抒情到搖滾電子都極具辨識度的 PLAVE 專屬曲風。
+                    </p>
+                </div>
+                <div class="pixel-panel rounded-2xl p-5 space-y-2.5 border-purple-400/50">
+                    <div class="text-2xl">🌌</div>
+                    <h3 class="text-lg font-bold text-purple-300">跨越次元的星域連結</h3>
+                    <p class="text-sm text-slate-200/90 leading-relaxed">
+                        在虛擬世界 ASTERUM 與現實世界 Terra 之間穿梭，透過即時動作捕捉直播與音樂舞台，呈現最真實鮮活的互動魅力。
+                    </p>
+                </div>
+                <div class="pixel-panel rounded-2xl p-5 space-y-2.5 border-pink-400/50">
+                    <div class="text-2xl">💜</div>
+                    <h3 class="text-lg font-bold text-pink-300">與 PLLI 同行</h3>
+                    <p class="text-sm text-slate-200/90 leading-relaxed">
+                        粉絲名 PLLI 象徵 Play 與 Reality 的交會。每一場演出、每一次回歸與每一張小卡，都是共同收藏的回憶。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 專輯區塊（左邊專輯翻頁、右邊收錄歌曲） -->
+            <div class="pixel-panel rounded-2xl p-5 sm:p-8 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-cyan-400/30 pb-3">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white neon-text flex items-center gap-2">
+                        <span>💿</span>
+                        <span>專輯</span>
+                    </h2>
+                    <span id="albumCounterText" class="font-pixel-en text-xs text-cyan-300">1 / 13</span>
+                </div>
+
+                <div id="discographyGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- 由 JavaScript 動態渲染左欄專輯＋箭頭翻頁、右欄收錄曲 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 頁面 2：成員介紹（5 位成員 + PLLI 粉絲，共 6 格） -->
+        <section id="page-members" class="page-view space-y-6">
+            <div class="pixel-panel rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white neon-text">成員介紹</h2>
+                    <p class="text-sm text-slate-300 mt-1">點擊成員卡片展開完整介紹（包含 MMMM 角色與詳細檔案）。</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-purple-500/25 border-2 border-purple-400/60 text-xs font-pixel-en text-purple-200">
+                    5 + PLLI
+                </span>
+            </div>
+
+            <div id="membersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- 由 JavaScript 動態渲染 6 張卡片 -->
+            </div>
+        </section>
+
+        <!-- 頁面 3：小卡圖鑑 -->
+        <section id="page-collection" class="page-view space-y-6">
+            <div class="pixel-panel rounded-2xl p-6 sm:p-8 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white neon-text">小卡圖鑑</h2>
+                        <p class="text-sm text-slate-300 mt-1">點擊已獲得的小卡即可放大 3D 檢視或播放直播經典影片；重複小卡會在右上角標記擁有張數。</p>
+                    </div>
+                    <button type="button" onclick="openResetConfirm()"
+                        class="px-3 py-2 rounded-xl bg-red-500/20 border-2 border-red-400/60 text-red-200 text-xs font-bold hover:bg-red-500/35 transition">
+                        重置紀錄
+                    </button>
+                </div>
+
+                <!-- 進度統計與小卡分類篩選 -->
+                <div class="flex flex-col gap-3 pt-2 border-t-2 border-white/10">
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <span class="px-3 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200">
+                            收集進度：<strong id="collectionProgressText">0 / 56</strong>
+                        </span>
+                        <span class="px-3 py-1 rounded-lg bg-pink-500/20 border border-pink-400/50 text-pink-200">
+                            累計抽卡：<strong id="totalDrawnText">0</strong> 張
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2" id="collectionFilterBar">
+                        <!-- 由 JavaScript 動態填入全部與各小卡分類名稱 -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="collectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 items-center">
+                <!-- 由 JavaScript 動態渲染小卡 -->
+            </div>
+        </section>
+
+        <!-- 頁面 4：成就系統 -->
+        <section id="page-achievements" class="page-view space-y-6">
+            <div class="pixel-panel rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white neon-text">成就</h2>
+                    <p class="text-sm text-slate-300 mt-1">透過抽卡收集特定小卡與同包組合解鎖成就，解鎖當下將於畫面右側滑出通知。</p>
+                </div>
+                <span class="px-4 py-2 rounded-xl bg-yellow-400/20 border-2 border-yellow-300/70 text-yellow-200 font-pixel-en text-xs">
+                    <span id="achievementProgressText">0 / 14</span>
+                </span>
+            </div>
+
+            <div id="achievementsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 由 JavaScript 動態渲染成就卡片 -->
+            </div>
+        </section>
+    </div>
+
+    <!-- 右下角浮動抽卡按鈕（首頁顯示） -->
+    <button id="homeGachaFab" type="button" onclick="openGachaModal()"
+        class="gacha-fab fixed bottom-6 right-5 sm:right-8 z-50 pixel-btn rounded-2xl px-5 py-3.5 bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 text-white font-bold flex items-center gap-2.5 text-sm sm:text-base shadow-[0_6px_0_#050314,0_0_24px_rgba(244,114,182,0.55)]">
+        <span class="text-xl">🃏</span>
+        <span>抽卡</span>
+    </button>
+
+    <!-- ===================================================================
+         彈窗 1：3D 鐮刀劃包抽卡小遊戲
+         =================================================================== -->
+    <div id="gachaModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-slate-950/60 overflow-y-auto">
+        <div class="relative w-full max-w-4xl pixel-panel rounded-3xl p-5 sm:p-8 border-pink-400/70 my-auto">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white neon-pink-text">星際卡包抽取</h3>
+                    <p id="gachaPhaseHint" class="text-xs sm:text-sm text-cyan-200 mt-1">
+                        按住並橫向劃過卡包頂端虛線，揮舞鐮刀切開卡包！
+                    </p>
+                </div>
+                <button type="button" onclick="closeGachaModal()"
+                    class="w-10 h-10 shrink-0 rounded-xl bg-slate-900/90 border-2 border-white/60 text-white font-bold hover:bg-pink-500/30 transition">
+                    ✕
+                </button>
+            </div>
+
+            <!-- 階段 A：3D 卡包與劃開進度條 -->
+            <div id="gachaPackStage" class="flex flex-col items-center justify-center py-6 gap-5">
+                <div id="packSliceZone" class="pack-3d-stage p-6 sm:p-8 rounded-2xl flex items-center justify-center">
+                    <div id="pack3dBody" class="pack-3d-body">
+                        <!-- 卡包上蓋封口（保留虛線撕口與閃爍星星） -->
+                        <div id="packTopFlap" class="pack-top-flap overflow-hidden"></div>
+                        <!-- 卡包主體（只保留 PLAVE、藍紫粉紅黑五個像素愛心與閃爍星星） -->
+                        <div class="pack-lower-body justify-center gap-4">
+                            <div class="pack-foil-sheen"></div>
+                            <div id="packTwinkleLayer" class="absolute inset-0 pointer-events-none z-[2]"></div>
+                            <div class="relative z-10 flex flex-col items-center justify-center gap-4 text-center">
+                                <div class="font-pixel-en text-2xl sm:text-3xl text-white neon-text tracking-wider">PLAVE</div>
+                                <div id="packFiveHearts" class="flex items-center justify-center gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 劃開進度條 -->
+                <div class="w-full max-w-xs space-y-1.5">
+                    <div class="flex justify-between text-[11px] text-pink-200">
+                        <span>鐮刀切割進度</span>
+                        <span id="slicePercentText" class="font-pixel-en">0%</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-slate-900 border-2 border-pink-300/60 overflow-hidden">
+                        <div id="sliceProgressBar" class="h-full w-0 bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 transition-all duration-100"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 階段 B：3 張 3D 小卡翻牌區 -->
+            <div id="gachaCardsStage" class="hidden flex-col items-center gap-6 py-4">
+                <div id="gachaCardsGrid" class="w-full grid grid-cols-1 sm:grid-cols-3 gap-6 justify-items-center items-center">
+                    <!-- 由 JavaScript 動態填入 3 張小卡 -->
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 pt-2">
+                    <button id="flipAllBtn" type="button" onclick="flipAllPulledCards()"
+                        class="pixel-btn rounded-xl px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-500 text-white text-sm font-bold">
+                        全部翻開
+                    </button>
+                    <button id="drawAgainBtn" type="button" onclick="resetGachaPack()"
+                        class="hidden pixel-btn rounded-xl px-5 py-2.5 bg-gradient-to-r from-pink-500 to-purple-500 text-white text-sm font-bold">
+                        再抽一包
+                    </button>
+                    <button type="button" onclick="closeGachaModal(); navigateTo('collection');"
+                        class="pixel-btn rounded-xl px-5 py-2.5 bg-slate-800 text-cyan-200 text-sm font-bold">
+                        前往圖鑑
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         彈窗 2：圖鑑小卡放大 3D 檢視
+         =================================================================== -->
+    <div id="cardPreviewModal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-slate-950/75 overflow-y-auto" onclick="if(event.target===this) closeCardPreview()">
+        <div class="relative w-full max-w-xl flex flex-col items-center gap-4 my-auto">
+            <button type="button" onclick="closeCardPreview()"
+                class="self-end w-10 h-10 rounded-xl bg-slate-900 border-2 border-white text-white font-bold hover:bg-pink-500/30 transition">
+                ✕
+            </button>
+
+            <div class="flex items-center justify-center gap-3 sm:gap-6 w-full">
+                <button type="button" onclick="stepCardPreview(-1)" aria-label="上一張小卡"
+                    class="w-11 h-11 shrink-0 rounded-xl bg-slate-900/90 border-2 border-cyan-300 text-cyan-200 text-lg font-bold hover:bg-cyan-500/25 transition">
+                    ◀
+                </button>
+
+                <div id="previewTiltWrap" style="perspective: 1000px;">
+                    <div id="previewCardBox" class="preview-card-tilt">
+                        <div id="previewCardCategory" class="absolute top-3 left-3 z-30 px-2.5 py-1 rounded-lg bg-slate-950/85 border text-xs font-bold shadow"></div>
+                        <div id="previewCardCount" class="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-pink-600/90 border border-white text-xs font-pixel-en text-white shadow"></div>
+                        <div id="previewCardVisual" class="w-full h-full"></div>
+                        <div id="previewHoloGlare" class="preview-holo-glare"></div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="stepCardPreview(1)" aria-label="下一張小卡"
+                    class="w-11 h-11 shrink-0 rounded-xl bg-slate-900/90 border-2 border-cyan-300 text-cyan-200 text-lg font-bold hover:bg-cyan-500/25 transition">
+                    ▶
+                </button>
+            </div>
+
+            <div class="pixel-panel rounded-2xl px-5 py-3.5 text-center w-full max-w-md space-y-1">
+                <div id="previewCardName" class="text-lg font-bold text-white"></div>
+                <div id="previewCardMeta" class="text-xs text-cyan-200"></div>
+                <div id="previewCardHint" class="text-[10px] text-slate-400">滑鼠移動或拖曳卡片可體驗 3D 雷射反光・支援鍵盤 ← → / Esc</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         彈窗 3：成員／PLLI 詳細檔案
+         =================================================================== -->
+    <div id="memberDetailModal" class="fixed inset-0 z-[85] hidden items-center justify-center p-4 bg-slate-950/70 overflow-y-auto" onclick="if(event.target===this) closeMemberDetail()">
+        <div id="memberDetailCard" class="w-full max-w-md pixel-panel rounded-3xl p-6 space-y-4 my-auto">
+            <!-- 由 JavaScript 動態填入 -->
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         彈窗 4：重置紀錄確認框（取代原生 confirm）
+         =================================================================== -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-slate-950/75" onclick="if(event.target===this) closeResetConfirm()">
+        <div class="w-full max-w-sm pixel-panel rounded-2xl p-6 border-red-400/70 text-center space-y-4">
+            <div class="text-3xl">⚠️</div>
+            <h3 class="text-lg font-bold text-white">確定要重置紀錄嗎？</h3>
+            <p class="text-xs sm:text-sm text-slate-300">這將清空你目前收集的所有小卡張數與已解鎖成就，且無法復原。</p>
+            <div class="flex justify-center gap-3 pt-2">
+                <button type="button" onclick="closeResetConfirm()"
+                    class="px-4 py-2 rounded-xl bg-slate-800 border-2 border-slate-400 text-slate-200 text-sm font-bold hover:bg-slate-700 transition">
+                    取消
+                </button>
+                <button type="button" onclick="confirmResetAllData()"
+                    class="px-4 py-2 rounded-xl bg-red-600 border-2 border-white text-white text-sm font-bold hover:bg-red-500 transition">
+                    確定重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右側成就解鎖通知堆疊區 -->
+    <div id="toastStack" class="fixed top-20 right-4 z-[110] flex flex-col gap-3 pointer-events-none max-w-[calc(100vw-32px)] w-72"></div>
+
+    <!-- 極簡風 PLLI 鐮刀與刀光特效畫布 -->
+    <canvas id="scytheCanvas"></canvas>
+
+    <!-- 全站點擊五色像素愛心畫布 -->
+    <canvas id="heartClickCanvas"></canvas>
+
+    <!-- ===================================================================
+         核心邏輯 JavaScript
+         =================================================================== -->
+    <script>
+        /* =====================================================================
+           1. 官方專輯與可播放 YouTube MV／影片歌單（不含 OST，播完自動接續下一首）
+           ===================================================================== */
+        const ALBUMS = [
+            {
+                id: 'asterum',
+                title: 'ASTERUM',
+                type: '1st Single Album',
+                release: '2023.03.12',
+                color: '#38bdf8',
+                coverVid: 'cFm8fTRW_so',
+                tracks: [
+                    { title: 'Wait for you (기다릴게)', playable: true, videoId: 'cFm8fTRW_so', kind: 'MV' },
+                    { title: 'Pixel world', playable: true, videoId: 'I2qgmAh1em0', kind: 'Lyric MV' },
+                    { title: 'Wait for you (Inst.)', playable: false }
+                ]
+            },
+            {
+                id: 'why',
+                title: 'Why? (왜요 왜요 왜?)',
+                type: 'Digital Single',
+                release: '2023.05.25',
+                color: '#f472b6',
+                coverVid: 'Q_TzqcWKz00',
+                tracks: [
+                    { title: 'Why? (왜요 왜요 왜?)', playable: true, videoId: 'Q_TzqcWKz00', kind: 'Lyric MV' }
+                ]
+            },
+            {
+                id: 'asterum_shape',
+                title: 'ASTERUM : The Shape of Things to Come',
+                type: '1st Mini Album',
+                release: '2023.08.24',
+                color: '#60a5fa',
+                coverVid: 'c_yCRwh97M8',
+                tracks: [
+                    { title: 'Wait for you (기다릴게)', playable: true, videoId: 'cFm8fTRW_so', kind: 'MV' },
+                    { title: 'The 6th Summer (여섯 번째 여름)', playable: true, videoId: 'c_yCRwh97M8', kind: 'MV' },
+                    { title: 'I Just Love Ya', playable: false },
+                    { title: 'Dear. PLLI', playable: false }
+                ]
+            },
+            {
+                id: 'merry_pllistmas',
+                title: 'Merry PLLIstmas',
+                type: 'Digital Single',
+                release: '2023.12.12',
+                color: '#fb7185',
+                coverVid: 'KCT3ZagR9-M',
+                tracks: [
+                    { title: 'Merry PLLIstmas', playable: true, videoId: 'KCT3ZagR9-M', kind: 'Special' }
+                ]
+            },
+            {
+                id: 'asterum_134_1',
+                title: 'ASTERUM : 134-1',
+                type: '2nd Mini Album',
+                release: '2024.02.26',
+                color: '#c084fc',
+                coverVid: 'FxB6_qaqHlY',
+                tracks: [
+                    { title: 'WAY 4 LUV', playable: true, videoId: 'FxB6_qaqHlY', kind: 'MV' },
+                    { title: 'Watch Me Woo!', playable: false },
+                    { title: 'Virtual Idol (버추얼 아이돌)', playable: false },
+                    { title: 'From', playable: false },
+                    { title: 'Our Movie (우리 영화)', playable: false },
+                    { title: 'Merry PLLIstmas', playable: true, videoId: 'KCT3ZagR9-M', kind: 'Special' }
+                ]
+            },
+            {
+                id: 'putv',
+                title: 'Pump Up The Volume!',
+                type: 'Digital Single',
+                release: '2024.08.20',
+                color: '#fde047',
+                coverVid: 'EYG4ROejmyI',
+                tracks: [
+                    { title: 'Pump Up The Volume!', playable: true, videoId: 'EYG4ROejmyI', kind: 'MV' }
+                ]
+            },
+            {
+                id: 'caligo_pt1',
+                title: 'Caligo Pt.1',
+                type: '3rd Mini Album',
+                release: '2025.02.03',
+                color: '#ef4444',
+                coverVid: 'b3GoZMfHJT4',
+                tracks: [
+                    { title: 'Chroma Drift', playable: false },
+                    { title: 'Dash', playable: true, videoId: 'b3GoZMfHJT4', kind: 'MV' },
+                    { title: 'RIZZ', playable: false },
+                    { title: 'Island', playable: true, videoId: '4deMcO_LtrQ', kind: 'Special' },
+                    { title: '12:32 (A to T)', playable: false }
+                ]
+            },
+            {
+                id: 'kakurenbo',
+                title: 'かくれんぼ (Hide and Seek)',
+                type: 'JP 1st Single',
+                release: '2025.06.16',
+                color: '#22d3ee',
+                coverVid: '5eCFXT6Gnio',
+                tracks: [
+                    { title: 'かくれんぼ (Hide and Seek)', playable: true, videoId: '5eCFXT6Gnio', kind: 'MV' },
+                    { title: 'RIZZ (Japanese Ver.)', playable: false },
+                    { title: 'Chroma Drift (Japanese Ver.)', playable: false }
+                ]
+            },
+            {
+                id: 'hide_and_seek_kr',
+                title: '숨바꼭질 (Hide and Seek)',
+                type: 'Digital Single',
+                release: '2025.09.15',
+                color: '#818cf8',
+                coverVid: 'Dss64cWKtqA',
+                tracks: [
+                    { title: '숨바꼭질 (Hide and Seek)', playable: true, videoId: 'Dss64cWKtqA', kind: 'Perf MV' }
+                ]
+            },
+            {
+                id: 'plbbuu',
+                title: 'PLBBUU',
+                type: '2nd Single Album',
+                release: '2025.11.10',
+                color: '#f9a8d4',
+                coverVid: '8L001YT4k6k',
+                tracks: [
+                    { title: 'BBUU!', playable: true, videoId: '8L001YT4k6k', kind: 'MV' },
+                    { title: '숨바꼭질 (Hide and Seek)', playable: true, videoId: 'Dss64cWKtqA', kind: 'Perf MV' },
+                    { title: '봉숭아 (Bongsoong-a)', playable: false },
+                    { title: 'BBUU! (Christmas Ver.)', playable: true, videoId: 'HSO6D4F-ljw', kind: 'Lyric MV' }
+                ]
+            },
+            {
+                id: 'caligo_pt2',
+                title: 'Caligo Pt.2',
+                type: '4th Mini Album',
+                release: '2026.04.13',
+                color: '#a78bfa',
+                coverVid: 'XukB7ZG8CDQ',
+                tracks: [
+                    { title: 'Born Savage', playable: true, videoId: 'XukB7ZG8CDQ', kind: 'MV' },
+                    { title: '흥흥흥 (HMPH!) (feat. SOLE)', playable: true, videoId: 'K-F7906Jq9U', kind: 'Special' },
+                    { title: 'Lunar Hearts', playable: false },
+                    { title: '꽃송이들의 퍼레이드 (Blossom Parade)', playable: false },
+                    { title: '그런 것 같아 (Think I Am)', playable: false }
+                ]
+            },
+            {
+                id: 'flame',
+                title: 'Flame (feat. milet)',
+                type: 'Digital Single',
+                release: '2026.09.03',
+                color: '#fb923c',
+                coverVid: 'pOmJ65UnPEY',
+                tracks: [
+                    { title: 'Flame (feat. milet)', playable: true, videoId: 'pOmJ65UnPEY', kind: 'MV' }
+                ]
+            },
+            {
+                id: 'hyperdrive',
+                title: 'HYPERDRIVE',
+                type: 'Album',
+                release: '2026.10.12',
+                color: '#34d399',
+                coverVid: 'TBmE7m0yEwY',
+                tracks: [
+                    { title: 'Star Trace', playable: true, videoId: 'TBmE7m0yEwY', kind: 'MV' },
+                    { title: 'The Answer Is Yes', playable: true, videoId: 'll-Uefui-SI', kind: 'Special' },
+                    { title: '꾼 (GGUN)', playable: false },
+                    { title: '푸른 하늘에 단비 (Sweet Rain)', playable: false },
+                    { title: 'Rewind', playable: false }
+                ]
+            }
+        ];
+
+        // 彙整所有不重複的可播放官方 MV／影片曲目至光碟機歌單
+        const SONGS = [];
+        const _seenSongVids = new Set();
+        ALBUMS.forEach((album) => {
+            album.tracks.forEach((track) => {
+                if (track.playable && track.videoId && !_seenSongVids.has(track.videoId)) {
+                    _seenSongVids.add(track.videoId);
+                    SONGS.push({
+                        videoId: track.videoId,
+                        coverVid: track.coverVid || track.videoId,
+                        mvUrl: track.mvUrl || `https://www.youtube.com/watch?v=${track.videoId}`,
+                        playIds: [track.videoId, ...(track.fallbackVideoIds || [])],
+                        activePlayIdx: 0,
+                        title: track.title,
+                        albumId: album.id,
+                        albumTitle: album.title,
+                        kind: track.kind || 'MV',
+                        color: album.color
+                    });
+                }
+            });
+        });
+
+        // 取得當前曲目目前應載入的播放 ID（支援受限時自動切換備用音源）
+        function getSongPlayId(song) {
+            if (!song) return '';
+            if (Array.isArray(song.playIds) && song.playIds.length > 0) {
+                return song.playIds[song.activePlayIdx] || song.playIds[0];
+            }
+            return song.videoId;
+        }
+
+        // 執行期間若遇到嵌入受限的影片，自動標記並於連播時略過
+        const unplayableVideoIds = new Set();
+
+        /* =====================================================================
+           2. 本機素材路徑、五色像素愛心與成員／PLLI 資料（共 6 格）
+           ===================================================================== */
+        const ASSET_ROOT_DIR = '期末plave圖';
+
+        function buildAssetPath(folder, fileName) {
+            return `${encodeURIComponent(ASSET_ROOT_DIR)}/${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}`;
+        }
+
+        // PLAVE 五位成員代表色像素愛心（藍、紫、粉、紅、黑）
+        const PLAVE_HEART_COLORS = [
+            { name: '藍', fill: '#38bdf8', shine: '#e0f2fe', outline: '#0c4a6e' },
+            { name: '紫', fill: '#c084fc', shine: '#f3e8ff', outline: '#4c1d95' },
+            { name: '粉', fill: '#f472b6', shine: '#fce7f3', outline: '#831843' },
+            { name: '紅', fill: '#ef4444', shine: '#fee2e2', outline: '#7f1d1d' },
+            { name: '黑', fill: '#1e293b', shine: '#94a3b8', outline: '#e2e8f0' }
+        ];
+
+        // 9x8 復古像素愛心點陣圖（O: 外框、F: 主色、H: 高光）
+        const PIXEL_HEART_MAP = [
+            '.OO...OO.',
+            'OFFO.OFFO',
+            'OFHFOFFFO',
+            'OFFFFFFFO',
+            '.OFFFFFO.',
+            '..OFFFO..',
+            '...OFO...',
+            '....O....'
+        ];
+
+        function buildPixelHeartSvg(colorObj, size = 18) {
+            let rects = '';
+            for (let r = 0; r < PIXEL_HEART_MAP.length; r++) {
+                const row = PIXEL_HEART_MAP[r];
+                for (let c = 0; c < row.length; c++) {
+                    const ch = row[c];
+                    if (ch === '.') continue;
+                    const fill = ch === 'O' ? colorObj.outline : ch === 'H' ? colorObj.shine : colorObj.fill;
+                    rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="${fill}"/>`;
+                }
+            }
+            const h = Math.round((size * 8) / 9);
+            return `<svg viewBox="0 0 9 8" width="${size}" height="${h}" shape-rendering="crispEdges" class="inline-block shrink-0 align-middle" aria-hidden="true">${rects}</svg>`;
+        }
+
+        function buildFiveHeartsRowHtml(size = 20) {
+            return PLAVE_HEART_COLORS.map((c) => buildPixelHeartSvg(c, size)).join('');
+        }
+
+        const MEMBERS = [
+            {
+                id: 'yejun',
+                displayName: '南藝俊 YEJUN',
+                shortName: '藝俊',
+                birthday: '2001年9月12日',
+                animal: '🐬',
+                heartIndex: 0,
+                color: '#38bdf8',
+                bgFrom: '#0c2748',
+                bgTo: '#164e63',
+                avatarUrl: buildAssetPath('頭像', '藝俊.jpeg'),
+                isFan: false,
+                point1: '隊長、主唱、製作人',
+                point2: 'MMMM:咩姆',
+                point3: '有水餃嘴八字眉的可靠隊長，有時會出現Red Eye(腹黑屬性)，還是隊內隱藏rap擔'
+            },
+            {
+                id: 'noah',
+                displayName: '韓諾亞 NOAH',
+                shortName: '諾亞',
+                birthday: '2001年2月10日',
+                animal: '🦙',
+                heartIndex: 1,
+                color: '#c084fc',
+                bgFrom: '#2e1065',
+                bgTo: '#581c87',
+                avatarUrl: buildAssetPath('頭像', '諾亞.jpeg'),
+                isFan: false,
+                point1: '主唱、製作人',
+                point2: 'MMMM:姆啊',
+                point3: '隊內公主，有強大的歌唱實力同時也有最魔性的笑聲，對於推廣雞胸肉有著執著'
+            },
+            {
+                id: 'bamby',
+                displayName: '蔡斑比 BAMBY',
+                shortName: '斑比',
+                birthday: '2002年7月15日',
+                animal: '🦌',
+                heartIndex: 2,
+                color: '#f472b6',
+                bgFrom: '#500724',
+                bgTo: '#831843',
+                avatarUrl: buildAssetPath('頭像', '斑比.jpeg'),
+                isFan: false,
+                point1: '主舞、高音擔當',
+                point2: 'MMMM:咪姆',
+                point3: '個子矮但跳舞實力強大，偶爾會忽然發出雄鹿吼，專業有氣勢這就是我們的菜代表'
+            },
+            {
+                id: 'eunho',
+                displayName: '都銀虎 EUNHO',
+                shortName: '銀虎',
+                birthday: '2003年5月24日',
+                animal: '🐺',
+                heartIndex: 3,
+                color: '#ef4444',
+                bgFrom: '#450a0a',
+                bgTo: '#7f1d1d',
+                avatarUrl: buildAssetPath('頭像', '銀虎.jpeg'),
+                isFan: false,
+                point1: '主Rapper、製作人',
+                point2: 'MMMM:姆莫',
+                point3: '冷面狼王最帥氣的Rapper，粉絲面前是可愛的小狗，吃飯速度快的恐怖不到一分鐘吃完一碗麵'
+            },
+            {
+                id: 'hamin',
+                displayName: '柳河玟 HAMIN',
+                shortName: '河玟',
+                birthday: '????年11月1日',
+                animal: '🐈‍⬛',
+                heartIndex: 4,
+                color: '#94a3b8',
+                bgFrom: '#0f172a',
+                bgTo: '#334155',
+                avatarUrl: buildAssetPath('頭像', '河玟.jpeg'),
+                isFan: false,
+                point1: '主舞、副Rapper',
+                point2: 'MMMM:咪啊咪',
+                point3: '隊內忙內，比哥哥們還要可靠有時的可愛行為被粉絲叫寶寶，本人堅稱自己已經寶寶畢業了'
+            },
+            {
+                id: 'plli',
+                displayName: 'PLLI 플리',
+                shortName: 'PLLI',
+                birthday: '06.19',
+                animal: '',
+                heartIndex: 2,
+                color: '#f9a8d4',
+                bgFrom: '#3b1c5a',
+                bgTo: '#83326b',
+                avatarUrl: buildAssetPath('頭像', 'plii.jpg'),
+                isFan: true,
+                point1: 'Play + Reality',
+                point2: '曾用名 ：噗寶',
+                point3: 'PLLI（플리）源自 Play 與 Reality 的交會，平噗 !'
+            }
+        ];
+
+        /* =====================================================================
+           3. 小卡資料庫（依 期末plave圖 子資料夾與實際檔名建立，共 56 張）
+              - 梗圖資料夾分類顯示名稱為 ???
+              - 直播經典資料夾為 .mov 影片小卡（機率最小）
+              - MMMM 分類機率次低（比直播經典高）
+           ===================================================================== */
+        const CARD_CATEGORIES = [
+            {
+                folder: 'Caligo Pt.1',
+                category: 'Caligo Pt.1',
+                color: '#f87171',
+                weight: 12.71,
+                files: [
+                    'Caligo Pt.1 斑比.jpeg',
+                    'Caligo Pt.1 河玟.jpeg',
+                    'Caligo Pt.1 藝俊.jpeg',
+                    'Caligo Pt.1 諾亞.jpeg',
+                    'Caligo Pt.1 銀虎.jpeg'
+                ]
+            },
+            {
+                folder: 'Caligo Pt.2',
+                category: 'Caligo Pt.2',
+                color: '#a78bfa',
+                weight: 12.71,
+                files: [
+                    'Caligo Pt.2 斑比.jpeg',
+                    'Caligo Pt.2 河玟.jpeg',
+                    'Caligo Pt.2 藝俊.jpeg',
+                    'Caligo Pt.2 諾亞.jpeg',
+                    'Caligo Pt.2 銀虎.jpeg'
+                ]
+            },
+            {
+                folder: 'MMMM',
+                category: 'MMMM',
+                color: '#f9a8d4',
+                weight: 8,
+                files: [
+                    'HELLO TERRA！.jpg',
+                    '姆咩咪姆.jpg',
+                    '曬太陽，烤麻糬.jpg',
+                    '烤焦了.jpg',
+                    '花裡的麻糬.jpg'
+                ]
+            },
+            {
+                folder: 'PLBBUU',
+                category: 'PLBBUU',
+                color: '#fb7185',
+                weight: 12.71,
+                files: [
+                    'PLBBUU 斑比.png',
+                    'PLBBUU 河玟.png',
+                    'PLBBUU 藝俊.png',
+                    'PLBBUU 諾亞.png',
+                    'PLBBUU 銀虎.png'
+                ]
+            },
+            {
+                folder: '團卡',
+                category: '團卡',
+                color: '#38bdf8',
+                weight: 12.71,
+                files: [
+                    'BBUU!.jpg',
+                    'Dash.jpg',
+                    'Flame.jpeg',
+                    'Hide and Seek.jpg',
+                    'Pump Up The Volume!.jpg',
+                    'Star Trace.jpg',
+                    'Wait For You.jpg',
+                    'WAY 4 LUV.webp',
+                    '世界巡迴.jpg',
+                    '亞州巡迴.jpg'
+                ]
+            },
+            {
+                folder: '天使',
+                category: '天使',
+                color: '#67e8f9',
+                weight: 12.71,
+                files: [
+                    '斑比.png',
+                    '河玟.png',
+                    '藝俊.png',
+                    '諾亞.png',
+                    '都是天使阿.png',
+                    '銀虎.png'
+                ]
+            },
+            {
+                folder: '梗圖',
+                category: '???',
+                color: '#fde047',
+                weight: 12.74,
+                isMeme: true,
+                files: [
+                    'Red Eye.jpg',
+                    'ㄏㄚˊ.jpg',
+                    '下班!!!.webp',
+                    '你是不是欠揍!.jpg',
+                    '你洗咧公三小.jpg',
+                    '內，我的夢想是乞丐.jpg',
+                    '努那 你的夢想是乞丐嗎.jpg',
+                    '呀，拜託.jpg',
+                    '太怪了 再看一眼.jpg',
+                    '好笑嗎.jpg',
+                    '我頭真的好痛.jpg',
+                    '死吧!.jpg',
+                    '錢-喜歡的東西.jpg'
+                ]
+            },
+            {
+                folder: '生日',
+                category: '生日',
+                color: '#c084fc',
+                weight: 12.71,
+                files: [
+                    '斑比.png',
+                    '河玟.png',
+                    '藝俊.png',
+                    '諾亞.jpeg',
+                    '銀虎.png'
+                ]
+            },
+            {
+                folder: '直播經典',
+                category: '直播經典',
+                color: '#34d399',
+                weight: 3,
+                isVideoCategory: true,
+                files: [
+                    '嘟嘟之痛.mp4',
+                    '噠噠Mouth.mp4'
+                ]
+            }
+        ];
+
+        function stripExtension(fileName) {
+            return fileName.replace(/\.[^.]+$/, '');
+        }
+
+        function inferMemberIdFromName(name) {
+            if (name.includes('藝俊')) return 'yejun';
+            if (name.includes('諾亞')) return 'noah';
+            if (name.includes('斑比')) return 'bamby';
+            if (name.includes('銀虎')) return 'eunho';
+            if (name.includes('河玟')) return 'hamin';
+            return 'group';
+        }
+
+        const CARDS = [];
+        CARD_CATEGORIES.forEach((group, gIdx) => {
+            group.files.forEach((fileName, fIdx) => {
+                const baseName = stripExtension(fileName);
+                const isVideo = Boolean(group.isVideoCategory) || /\.(mov|mp4|webm)$/i.test(fileName);
+                const memberId = group.isMeme ? 'group' : inferMemberIdFromName(baseName);
+                CARDS.push({
+                    id: `card_${gIdx}_${fIdx}`,
+                    folder: group.folder,
+                    category: group.category,
+                    name: baseName,
+                    fileName,
+                    mediaUrl: buildAssetPath(group.folder, fileName),
+                    memberId,
+                    color: group.color,
+                    isMeme: Boolean(group.isMeme),
+                    isVideo
+                });
+            });
+        });
+
+        // 動態記錄各小卡圖片載入後的實際比例判斷（'portrait' | 'landscape' | 'square-framed'）
+        const cardMediaLayout = {};
+
+        function isCardLandscape(card) {
+            if (!card) return false;
+            if (card.isVideo) return true;
+            return cardMediaLayout[card.id] === 'landscape';
+        }
+
+        // 判斷同包已翻開卡片中，是否存在「同一分類」同時湊齊指定成員組合
+        function hasSameCategoryPackCombo(revealedCards, requiredMembers) {
+            if (!Array.isArray(revealedCards) || revealedCards.length < requiredMembers.length) return false;
+            const byCategory = {};
+            revealedCards.forEach((card) => {
+                if (!card || !card.memberId || card.memberId === 'group') return;
+                if (!byCategory[card.category]) byCategory[card.category] = new Set();
+                byCategory[card.category].add(card.memberId);
+            });
+            return Object.values(byCategory).some((memberSet) =>
+                requiredMembers.every((mId) => memberSet.has(mId))
+            );
+        }
+
+        // 全新 14 個成就（移除舊有 8 個成就）
+        const ACHIEVEMENTS = [
+            {
+                id: 'ach_first_card',
+                icon: '🃏',
+                title: '令人上癮的',
+                desc: '入卡坑想離開就難了',
+                check: (s) => s.totalCardsDrawn >= 1
+            },
+            {
+                id: 'ach_mmmm',
+                icon: '🍡',
+                title: '麻糬來襲!',
+                desc: '來自ASTERUM的神奇生物',
+                check: (s) => CARDS.some(c => c.category === 'MMMM' && (s.collection[c.id] || 0) > 0)
+            },
+            {
+                id: 'ach_hyung',
+                icon: '🐬🦙',
+                title: '哥賴',
+                desc: '可靠?的大哥們',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['yejun', 'noah'])
+            },
+            {
+                id: 'ach_yeha',
+                icon: '🐬🐈‍⬛',
+                title: '藝賴',
+                desc: '隊長與忙內極致反差',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['yejun', 'hamin'])
+            },
+            {
+                id: 'ach_berry',
+                icon: '🫐🍓',
+                title: '莓莓賴',
+                desc: '藍莓和草莓',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['yejun', 'bamby'])
+            },
+            {
+                id: 'ach_puppy',
+                icon: '🐶',
+                title: '狗狗賴',
+                desc: '像狗狗一樣',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['yejun', 'eunho'])
+            },
+            {
+                id: 'ach_pretty',
+                icon: '✨',
+                title: '漂亮賴',
+                desc: '美麗的兩人',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['noah', 'bamby'])
+            },
+            {
+                id: 'ach_cat',
+                icon: '🐱',
+                title: '貓貓賴',
+                desc: '像貓貓一樣',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['noah', 'hamin'])
+            },
+            {
+                id: 'ach_noeu',
+                icon: '😆',
+                title: '諾賴',
+                desc: '最洗腦的笑聲',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['noah', 'eunho'])
+            },
+            {
+                id: 'ach_yataz',
+                icon: '🚗',
+                title: 'YATAZ',
+                desc: '喂，上車',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['bamby', 'eunho'])
+            },
+            {
+                id: 'ach_maknae',
+                icon: '🐺🐈‍⬛',
+                title: '忙內賴',
+                desc: '可愛的忙內們',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['eunho', 'hamin'])
+            },
+            {
+                id: 'ach_bamby3',
+                icon: '👑🦌',
+                title: '班賴',
+                desc: '一人獨大',
+                check: (s, packCards) => Array.isArray(packCards) && packCards.length === 3 && packCards.every(c => c && c.memberId === 'bamby')
+            },
+            {
+                id: 'ach_composer',
+                icon: '🎼',
+                title: '作曲賴',
+                desc: '美妙的音樂出自他們',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['yejun', 'noah', 'eunho'])
+            },
+            {
+                id: 'ach_dance',
+                icon: '🕺',
+                title: '舞賴',
+                desc: '親自編舞是絕對的實力',
+                check: (s, packCards) => hasSameCategoryPackCombo(packCards, ['bamby', 'hamin'])
+            }
+        ];
+
+        /* =====================================================================
+           4. 全域狀態與 localStorage 存檔管理
+           ===================================================================== */
+        const STORAGE_KEY = 'plave_atot_pixel_state_v3';
+
+        const appState = {
+            currentSongIndex: 0,
+            currentAlbumIndex: 0,
+            isPlaying: false,
+            cdPinned: false,
+            cdLidOpen: false,
+            navOpen: false,
+            collectionFilter: 'ALL',
+            collection: {},
+            achievements: {},
+            totalCardsDrawn: 0
+        };
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    if (parsed.collection && typeof parsed.collection === 'object') {
+                        appState.collection = parsed.collection;
+                    }
+                    if (parsed.achievements && typeof parsed.achievements === 'object') {
+                        appState.achievements = parsed.achievements;
+                    }
+                    if (typeof parsed.totalCardsDrawn === 'number') {
+                        appState.totalCardsDrawn = parsed.totalCardsDrawn;
+                    }
+                }
+            } catch (err) {
+                console.warn('無法讀取本地存檔：', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    collection: appState.collection,
+                    achievements: appState.achievements,
+                    totalCardsDrawn: appState.totalCardsDrawn
+                }));
+            } catch (err) {
+                console.warn('無法寫入本地存檔：', err);
+            }
+        }
+
+        /* =====================================================================
+           5. 8-bit 像素介面音效引擎（Web Audio API）
+           ===================================================================== */
+        let audioCtx = null;
+
+        function ensureAudioCtx() {
+            try {
+                if (!audioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) audioCtx = new AudioCtx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (_) {}
+        }
+
+        function playTone(freq, dur = 0.08, type = 'square', vol = 0.04) {
+            try {
+                ensureAudioCtx();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur);
+            } catch (_) {}
+        }
+
+        function playSfx(kind) {
+            if (kind === 'click') {
+                playTone(580, 0.05, 'square', 0.025);
+            } else if (kind === 'open') {
+                playTone(440, 0.06, 'triangle', 0.03);
+                setTimeout(() => playTone(660, 0.08, 'triangle', 0.03), 55);
+            } else if (kind === 'slice') {
+                playTone(980, 0.07, 'sawtooth', 0.035);
+                setTimeout(() => playTone(1320, 0.09, 'triangle', 0.035), 45);
+                setTimeout(() => playTone(1760, 0.12, 'sine', 0.03), 95);
+            } else if (kind === 'flip') {
+                playTone(523, 0.06, 'triangle', 0.03);
+                setTimeout(() => playTone(784, 0.09, 'triangle', 0.03), 50);
+            } else if (kind === 'ach') {
+                [523, 659, 784, 1046].forEach((f, idx) => {
+                    setTimeout(() => playTone(f, 0.12, 'square', 0.03), idx * 75);
+                });
+            }
+        }
+
+        /* =====================================================================
+           6. 光碟封面載入事件綁定（處理已快取或載入失敗的初始封面）
+           ===================================================================== */
+        function initActiveDiscThumb() {
+            const discImg = document.getElementById('activeDiscImg');
+            if (!discImg) return;
+            discImg.addEventListener('load', () => window.handleThumbLoad(discImg));
+            discImg.addEventListener('error', () => window.handleThumbError(discImg));
+            if (discImg.complete) {
+                if (discImg.naturalWidth > 0) {
+                    window.handleThumbLoad(discImg);
+                } else {
+                    window.handleThumbError(discImg);
+                }
+            }
+        }
+
+        /* =====================================================================
+           7. 官方 YouTube IFrame 播放器載入、影片小卡自動壓低 BGM 與連播控制
+           ===================================================================== */
+        let ytPlayer = null;
+        let ytReady = false;
+        let pendingAutoPlay = false;
+        let endPollTimer = null;
+        let consecutiveErrors = 0;
+        let bgmNormalVolume = 100;
+        let activeVideoPlayersCount = 0;
+
+        function loadYouTubeApi() {
+            try {
+                if (window.YT && typeof window.YT.Player === 'function') {
+                    initYtPlayer();
+                    return;
+                }
+                window.onYouTubeIframeAPIReady = function () {
+                    initYtPlayer();
+                };
+                if (!document.getElementById('ytIframeApiScript')) {
+                    const tag = document.createElement('script');
+                    tag.id = 'ytIframeApiScript';
+                    tag.src = 'https://www.youtube.com/iframe_api';
+                    tag.async = true;
+                    document.head.appendChild(tag);
+                }
+            } catch (err) {
+                console.warn('載入 YouTube API 失敗：', err);
+            }
+        }
+
+        function duckBgmForVideo() {
+            activeVideoPlayersCount += 1;
+            if (!ytReady || !ytPlayer) return;
+            try {
+                if (activeVideoPlayersCount === 1 && typeof ytPlayer.getVolume === 'function') {
+                    const curVol = ytPlayer.getVolume();
+                    if (typeof curVol === 'number' && curVol > 20) bgmNormalVolume = curVol;
+                }
+                if (typeof ytPlayer.setVolume === 'function') {
+                    ytPlayer.setVolume(14);
+                }
+            } catch (_) {}
+        }
+
+        function restoreBgmAfterVideo() {
+            activeVideoPlayersCount = Math.max(0, activeVideoPlayersCount - 1);
+            // 確認畫面上沒有任何仍在播放中的影片小卡，才恢復原本音量
+            const anyPlaying = Array.from(document.querySelectorAll('video.card-video-el'))
+                .some(v => !v.paused && !v.ended);
+            if (anyPlaying) return;
+            activeVideoPlayersCount = 0;
+            if (!ytReady || !ytPlayer) return;
+            try {
+                if (typeof ytPlayer.setVolume === 'function') {
+                    ytPlayer.setVolume(bgmNormalVolume || 100);
+                }
+            } catch (_) {}
+        }
+
+        function pauseAllCardVideos() {
+            document.querySelectorAll('video.card-video-el').forEach((v) => {
+                try {
+                    if (!v.paused) v.pause();
+                } catch (_) {}
+            });
+            activeVideoPlayersCount = 0;
+            restoreBgmAfterVideo();
+        }
+
+        function initYtPlayer() {
+            try {
+                const mount = document.getElementById('ytPlayerMount');
+                if (!mount || ytPlayer) return;
+                const firstSong = SONGS[appState.currentSongIndex];
+                const playerVars = {
+                    autoplay: 0,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    rel: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                };
+                if (location.protocol === 'http:' || location.protocol === 'https:') {
+                    playerVars.origin = location.origin;
+                }
+
+                ytPlayer = new YT.Player('ytPlayerMount', {
+                    width: '200',
+                    height: '113',
+                    videoId: getSongPlayId(firstSong),
+                    playerVars,
+                    events: {
+                        onReady: () => {
+                            ytReady = true;
+                            try {
+                                const iframe = ytPlayer.getIframe();
+                                if (iframe) {
+                                    iframe.setAttribute('allow', 'autoplay; encrypted-media');
+                                    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                                }
+                            } catch (_) {}
+                            if (pendingAutoPlay) {
+                                pendingAutoPlay = false;
+                                ytPlayer.playVideo();
+                            }
+                            startEndPollWatcher();
+                        },
+                        onStateChange: (ev) => {
+                            if (ev.data === YT.PlayerState.PLAYING) {
+                                consecutiveErrors = 0;
+                                appState.isPlaying = true;
+                                setAudioNotice('播放中・播完自動接續下一首');
+                                syncPlayerUI();
+                            } else if (ev.data === YT.PlayerState.PAUSED) {
+                                appState.isPlaying = false;
+                                syncPlayerUI();
+                            } else if (ev.data === YT.PlayerState.ENDED) {
+                                // 歌曲播完直接無縫接續下一首
+                                nextSong(true);
+                            }
+                        },
+                        onError: () => {
+                            const cur = SONGS[appState.currentSongIndex];
+                            // 若該曲備有其他可嵌入音源，立即自動切換播放而不跳過該首歌
+                            if (cur && Array.isArray(cur.playIds) && cur.activePlayIdx + 1 < cur.playIds.length) {
+                                cur.activePlayIdx += 1;
+                                const nextPlayId = getSongPlayId(cur);
+                                setAudioNotice('原來源受嵌入限制，自動切換備用音源播放…');
+                                try {
+                                    ytPlayer.loadVideoById(nextPlayId);
+                                    appState.isPlaying = true;
+                                    return;
+                                } catch (_) {}
+                            }
+                            if (cur) unplayableVideoIds.add(cur.videoId);
+                            consecutiveErrors += 1;
+                            if (consecutiveErrors < SONGS.length) {
+                                setAudioNotice('該曲暫時受嵌入限制，自動切換下一首…');
+                                renderCdSongList();
+                                renderHomeDiscography();
+                                setTimeout(() => nextSong(true), 450);
+                            } else {
+                                appState.isPlaying = false;
+                                setAudioNotice('瀏覽器限制嵌入播放，請點右側 MV ↗ 聆聽');
+                                syncPlayerUI();
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('YouTube 播放器初始化失敗：', err);
+                setAudioNotice('無法建立嵌入播放器，請點 MV ↗ 播放');
+            }
+        }
+
+        function startEndPollWatcher() {
+            if (endPollTimer) clearInterval(endPollTimer);
+            endPollTimer = setInterval(() => {
+                if (!ytReady || !ytPlayer || !appState.isPlaying) return;
+                try {
+                    const dur = ytPlayer.getDuration();
+                    const cur = ytPlayer.getCurrentTime();
+                    if (dur > 5 && cur > 0 && dur - cur < 0.7) {
+                        nextSong(true);
+                    }
+                } catch (_) {}
+            }, 800);
+        }
+
+        function setAudioNotice(msg) {
+            const el = document.getElementById('audioNotice');
+            if (el) el.textContent = msg;
+        }
+
+        function syncPlayerUI() {
+            const song = SONGS[appState.currentSongIndex];
+            if (!song) return;
+
+            const playBtn = document.getElementById('miniPlayBtn');
+            const statusDot = document.getElementById('miniStatusDot');
+            const statusText = document.getElementById('miniStatusText');
+            const miniTitle = document.getElementById('miniSongTitle');
+            const deckTitle = document.getElementById('deckSongTitle');
+            const deckAlbum = document.getElementById('deckAlbumTag');
+            const deckKind = document.getElementById('deckKindBadge');
+            const deckMv = document.getElementById('deckMvLink');
+            const discEl = document.getElementById('cdDiscEl');
+            const discImg = document.getElementById('activeDiscImg');
+
+            if (playBtn) playBtn.textContent = appState.isPlaying ? '⏸' : '▶';
+            if (statusText) statusText.textContent = appState.isPlaying ? 'PLAYING' : 'PAUSED';
+            if (statusDot) {
+                statusDot.className = appState.isPlaying
+                    ? 'inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+                    : 'inline-block w-2 h-2 rounded-full bg-slate-500';
+            }
+            if (miniTitle) miniTitle.textContent = song.title;
+            if (deckTitle) deckTitle.textContent = song.title;
+            if (deckAlbum) deckAlbum.textContent = song.albumTitle;
+            if (deckKind) deckKind.textContent = song.kind;
+            if (deckMv) deckMv.href = song.mvUrl || `https://www.youtube.com/watch?v=${song.videoId}`;
+            if (discEl) discEl.classList.toggle('is-spinning', appState.isPlaying);
+
+            const thumbVid = song.coverVid || song.videoId;
+            if (discImg && discImg.dataset.vid !== thumbVid) {
+                delete discImg.dataset.fallbackDone;
+                discImg.dataset.vid = thumbVid;
+                discImg.dataset.stage = 'maxres';
+                discImg.classList.remove('is-letterbox-zoom');
+                discImg.alt = song.title;
+                discImg.src = getThumbUrl(thumbVid, 'maxres');
+            }
+
+            renderCdSongList();
+            renderHomeDiscography();
+        }
+
+        function togglePlayPause() {
+            ensureAudioCtx();
+            playSfx('click');
+            if (!ytReady || !ytPlayer) {
+                pendingAutoPlay = true;
+                appState.isPlaying = true;
+                setAudioNotice('正在連線官方 YT 音源…');
+                syncPlayerUI();
+                return;
+            }
+            try {
+                if (appState.isPlaying) {
+                    ytPlayer.pauseVideo();
+                    appState.isPlaying = false;
+                } else {
+                    ytPlayer.playVideo();
+                    appState.isPlaying = true;
+                }
+            } catch (_) {
+                setAudioNotice('播放受阻，請點 MV ↗ 開啟官方影片');
+            }
+            syncPlayerUI();
+        }
+
+        function selectSong(index, autoPlay = true) {
+            if (index < 0 || index >= SONGS.length) return;
+            ensureAudioCtx();
+            appState.currentSongIndex = index;
+            const song = SONGS[index];
+
+            // 同步更新首頁專輯翻頁到該曲所屬專輯
+            const albIdx = ALBUMS.findIndex(a => a.id === song.albumId);
+            if (albIdx >= 0) appState.currentAlbumIndex = albIdx;
+
+            if (ytReady && ytPlayer) {
+                try {
+                    const playId = getSongPlayId(song);
+                    if (autoPlay) {
+                        ytPlayer.loadVideoById(playId);
+                        appState.isPlaying = true;
+                    } else {
+                        ytPlayer.cueVideoById(playId);
+                        appState.isPlaying = false;
+                    }
+                } catch (_) {
+                    setAudioNotice('切換失敗，請點 MV ↗ 前往播放');
+                }
+            } else {
+                pendingAutoPlay = autoPlay;
+                appState.isPlaying = autoPlay;
+            }
+
+            syncPlayerUI();
+        }
+
+        function nextSong(autoPlay = true) {
+            if (SONGS.length === 0) return;
+            let tries = 0;
+            let nextIdx = (appState.currentSongIndex + 1) % SONGS.length;
+            while (unplayableVideoIds.has(SONGS[nextIdx].videoId) && tries < SONGS.length) {
+                nextIdx = (nextIdx + 1) % SONGS.length;
+                tries += 1;
+            }
+            selectSong(nextIdx, autoPlay);
+        }
+
+        function prevSong() {
+            if (SONGS.length === 0) return;
+            let tries = 0;
+            let prevIdx = (appState.currentSongIndex - 1 + SONGS.length) % SONGS.length;
+            while (unplayableVideoIds.has(SONGS[prevIdx].videoId) && tries < SONGS.length) {
+                prevIdx = (prevIdx - 1 + SONGS.length) % SONGS.length;
+                tries += 1;
+            }
+            selectSong(prevIdx, true);
+        }
+
+        /* =====================================================================
+           8. 光碟機縮小感應區彈出與開蓋控制
+           ===================================================================== */
+        let cdHoverTimer = null;
+        let cdLeaveTimer = null;
+
+        function initCdHoverControls() {
+            const dock = document.getElementById('cdDock');
+            const titleTrigger = document.getElementById('cdTitleTrigger');
+            const popupLayer = document.getElementById('cdPopupLayer');
+            if (!dock || !titleTrigger || !popupLayer) return;
+
+            const scheduleOpen = () => {
+                clearTimeout(cdLeaveTimer);
+                if (dock.classList.contains('is-hovered') || appState.cdPinned) return;
+                clearTimeout(cdHoverTimer);
+                // 僅於歌名區停留 180ms 才彈出，避免滑過左上角誤觸
+                cdHoverTimer = setTimeout(() => {
+                    dock.classList.add('is-hovered');
+                }, 180);
+            };
+
+            const scheduleClose = () => {
+                clearTimeout(cdHoverTimer);
+                if (appState.cdPinned || appState.cdLidOpen) return;
+                clearTimeout(cdLeaveTimer);
+                cdLeaveTimer = setTimeout(() => {
+                    dock.classList.remove('is-hovered');
+                }, 260);
+            };
+
+            titleTrigger.addEventListener('mouseenter', scheduleOpen);
+            titleTrigger.addEventListener('mouseleave', scheduleClose);
+            popupLayer.addEventListener('mouseenter', () => {
+                clearTimeout(cdLeaveTimer);
+            });
+            popupLayer.addEventListener('mouseleave', scheduleClose);
+
+            // 點擊歌名區切換釘選（方便手機與平板操作）
+            titleTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                playSfx('click');
+                appState.cdPinned = !appState.cdPinned;
+                if (appState.cdPinned) {
+                    dock.classList.add('is-pinned', 'is-hovered');
+                } else {
+                    appState.cdLidOpen = false;
+                    dock.classList.remove('is-pinned', 'is-hovered', 'is-lid-open');
+                    const hint = document.getElementById('cdLidHint');
+                    if (hint) hint.textContent = 'OPEN ▾';
+                }
+            });
+        }
+
+        function toggleCdLid() {
+            const dock = document.getElementById('cdDock');
+            const hint = document.getElementById('cdLidHint');
+            if (!dock) return;
+            playSfx('open');
+            appState.cdLidOpen = !appState.cdLidOpen;
+            if (appState.cdLidOpen) {
+                appState.cdPinned = true;
+                dock.classList.add('is-lid-open', 'is-pinned', 'is-hovered');
+                if (hint) hint.textContent = 'CLOSE ▴';
+            } else {
+                dock.classList.remove('is-lid-open');
+                if (hint) hint.textContent = 'OPEN ▾';
+            }
+        }
+
+        function closeCdDock() {
+            const dock = document.getElementById('cdDock');
+            const hint = document.getElementById('cdLidHint');
+            appState.cdPinned = false;
+            appState.cdLidOpen = false;
+            if (dock) dock.classList.remove('is-pinned', 'is-hovered', 'is-lid-open');
+            if (hint) hint.textContent = 'OPEN ▾';
+        }
+
+        function renderCdSongList() {
+            const list = document.getElementById('cdSongList');
+            const countLabel = document.getElementById('playableCountLabel');
+            if (!list) return;
+
+            const playableCount = SONGS.filter(s => !unplayableVideoIds.has(s.videoId)).length;
+            if (countLabel) countLabel.textContent = String(playableCount);
+
+            list.innerHTML = SONGS.map((song, idx) => {
+                if (unplayableVideoIds.has(song.videoId)) return '';
+                const isActive = idx === appState.currentSongIndex;
+                const thumbVid = song.coverVid || song.videoId;
+                return `
+                    <button type="button" onclick="selectSong(${idx}, true)"
+                        class="w-full flex items-center gap-2.5 p-2 rounded-xl border-2 text-left transition ${
+                            isActive
+                                ? 'bg-cyan-500/25 border-cyan-300 text-white'
+                                : 'bg-slate-950/70 border-white/15 text-slate-200 hover:border-pink-400/70 hover:bg-purple-900/40'
+                        }">
+                        <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden border-2" style="border-color:${song.color};">
+                            <img src="${getThumbUrl(thumbVid, 'maxres')}"
+                                 data-vid="${thumbVid}" data-stage="maxres"
+                                 onload="handleThumbLoad(this)" onerror="handleThumbError(this)"
+                                 alt="${song.title}" class="cover-bleed-img">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold truncate">${isActive && appState.isPlaying ? '♪ ' : ''}${song.title}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${song.albumTitle}</div>
+                        </div>
+                        <span class="shrink-0 text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-white/20 text-cyan-200">${song.kind}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        /* =====================================================================
+           9. 首頁雙欄「專輯」翻頁（左專輯＋左右箭頭、右收錄曲）
+           ===================================================================== */
+        function stepAlbum(delta) {
+            playSfx('click');
+            appState.currentAlbumIndex = (appState.currentAlbumIndex + delta + ALBUMS.length) % ALBUMS.length;
+            renderHomeDiscography();
+        }
+
+        function jumpToAlbum(idx) {
+            playSfx('click');
+            appState.currentAlbumIndex = idx;
+            renderHomeDiscography();
+        }
+
+        function playSongByVideoId(vid) {
+            const idx = SONGS.findIndex(s => s.videoId === vid);
+            if (idx >= 0) {
+                selectSong(idx, true);
+            }
+        }
+
+        function renderHomeDiscography() {
+            const grid = document.getElementById('discographyGrid');
+            const counter = document.getElementById('albumCounterText');
+            if (!grid) return;
+
+            const album = ALBUMS[appState.currentAlbumIndex];
+            if (!album) return;
+            if (counter) counter.textContent = `${appState.currentAlbumIndex + 1} / ${ALBUMS.length}`;
+
+            const curSong = SONGS[appState.currentSongIndex];
+
+            const dotsHtml = ALBUMS.map((a, i) => `
+                <button type="button" onclick="jumpToAlbum(${i})" title="${a.title}"
+                    class="h-2.5 rounded-full transition-all ${
+                        i === appState.currentAlbumIndex
+                            ? 'w-6 bg-cyan-300 shadow-[0_0_8px_#67e8f9]'
+                            : 'w-2.5 bg-slate-600 hover:bg-pink-300'
+                    }"></button>
+            `).join('');
+
+            const tracksHtml = album.tracks.map((tr, i) => {
+                const isActuallyPlayable = tr.playable && tr.videoId && !unplayableVideoIds.has(tr.videoId);
+                const isCurrent = isActuallyPlayable && curSong && curSong.videoId === tr.videoId;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 transition ${
+                        isCurrent
+                            ? 'bg-cyan-500/20 border-cyan-300 text-white'
+                            : 'bg-slate-950/65 border-white/15 text-slate-200'
+                    }">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="font-pixel-en text-[10px] w-5 shrink-0 text-slate-400">0${i + 1}</span>
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold truncate">${tr.title}</div>
+                                <div class="text-[10px] text-slate-400">${isActuallyPlayable ? tr.kind + ' ・可於光碟機播放' : '專輯收錄曲'}</div>
+                            </div>
+                        </div>
+                        ${isActuallyPlayable ? `
+                            <button type="button" onclick="playSongByVideoId('${tr.videoId}')"
+                                class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition ${
+                                    isCurrent
+                                        ? 'bg-cyan-400 text-slate-950 border-white'
+                                        : 'bg-purple-500/30 border-cyan-300/60 text-cyan-100 hover:bg-cyan-400 hover:text-slate-950'
+                                }">
+                                ${isCurrent && appState.isPlaying ? '播放中 ♪' : '▶ 播放'}
+                            </button>
+                        ` : `
+                            <span class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 border border-slate-600 text-slate-300">
+                                收錄曲
+                            </span>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            grid.innerHTML = `
+                <!-- 左欄：當前專輯大封面與左右箭頭翻頁 -->
+                <div class="lg:col-span-5 flex flex-col items-center gap-4">
+                    <div class="flex items-center justify-center gap-2 sm:gap-3 w-full">
+                        <button type="button" onclick="stepAlbum(-1)" aria-label="上一張專輯"
+                            class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-slate-900 border-2 border-cyan-300/70 text-cyan-200 font-bold hover:bg-cyan-500/25 active:scale-95 transition">
+                            ◀
+                        </button>
+
+                        <div class="relative w-full max-w-[270px] aspect-square rounded-2xl overflow-hidden border-4 shadow-xl"
+                             style="border-color:${album.color}; box-shadow:0 0 24px ${album.color}44;">
+                            <img src="${getThumbUrl(album.coverVid, 'maxres')}"
+                                 data-vid="${album.coverVid}" data-stage="maxres"
+                                 onload="handleThumbLoad(this)" onerror="handleThumbError(this)"
+                                 alt="${album.title}" class="cover-bleed-img">
+                        </div>
+
+                        <button type="button" onclick="stepAlbum(1)" aria-label="下一張專輯"
+                            class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-slate-900 border-2 border-cyan-300/70 text-cyan-200 font-bold hover:bg-cyan-500/25 active:scale-95 transition">
+                            ▶
+                        </button>
+                    </div>
+
+                    <div class="text-center space-y-1 px-2">
+                        <div class="text-lg font-bold text-white leading-snug">${album.title}</div>
+                        <div class="text-xs" style="color:${album.color};">${album.type} ・ ${album.release}</div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+                        ${dotsHtml}
+                    </div>
+                </div>
+
+                <!-- 右欄：收錄歌曲清單 -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="flex items-center justify-between text-xs text-pink-200 px-1">
+                        <span>收錄曲目（共 ${album.tracks.length} 首）</span>
+                        <span class="text-cyan-300">點「▶ 播放」立即切換光碟機</span>
+                    </div>
+                    <div class="space-y-2.5 max-h-[360px] overflow-y-auto pixel-scroll pr-1">
+                        ${tracksHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           10. 導覽列與分頁切換
+           ===================================================================== */
+        function toggleNav() {
+            playSfx('click');
+            const nav = document.getElementById('navContainer');
+            const icon = document.getElementById('navToggleIcon');
+            if (!nav) return;
+            appState.navOpen = !appState.navOpen;
+            nav.classList.toggle('is-open', appState.navOpen);
+            if (icon) icon.textContent = appState.navOpen ? '✕' : '☰';
+        }
+
+        function navigateTo(pageId) {
+            playSfx('click');
+            document.querySelectorAll('.page-view').forEach((sec) => {
+                sec.classList.toggle('is-active', sec.id === `page-${pageId}`);
+            });
+
+            document.querySelectorAll('.nav-link-btn').forEach((btn) => {
+                const isAct = btn.dataset.page === pageId;
+                btn.classList.toggle('bg-cyan-500/30', isAct);
+                btn.classList.toggle('border-cyan-300', isAct);
+                btn.classList.toggle('text-cyan-200', isAct);
+            });
+
+            // 抽卡浮動按鈕於首頁最顯眼，其他頁面亦隱藏保持清爽
+            const fab = document.getElementById('homeGachaFab');
+            if (fab) fab.classList.toggle('hidden', pageId !== 'home');
+
+            // 切換頁面後自動收合導覽列
+            const nav = document.getElementById('navContainer');
+            const icon = document.getElementById('navToggleIcon');
+            appState.navOpen = false;
+            if (nav) nav.classList.remove('is-open');
+            if (icon) icon.textContent = '☰';
+
+            if (pageId === 'collection') renderCollectionPage();
+            if (pageId === 'achievements') renderAchievementsPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =====================================================================
+           11. 成員介紹頁（5 位成員 + PLLI 官方粉絲 SVG 像素頭像）
+           ===================================================================== */
+        function buildPlliAvatarSvg() {
+            return `
+                <svg viewBox="0 0 120 120" class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]" aria-label="PLLI 角色頭像">
+                    <!-- 極簡粉紅直柄小鐮刀 -->
+                    <line x1="20" y1="86" x2="98" y2="38" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="20" y1="86" x2="98" y2="38" stroke="#f490b6" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M92 40 Q108 58 100 84 Q88 66 84 48 Z" fill="#e5e7eb" stroke="#111827" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M96 46 Q106 60 100 80 Q95 66 91 50 Z" fill="#d8cfe8"/>
+                    <!-- 粉紅雙蝴蝶結與鬚鬚 -->
+                    <path d="M36 29 Q24 22 22 36 Q28 44 40 38 Z" fill="#e15b7d" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+                    <path d="M80 29 Q92 22 94 36 Q88 44 76 38 Z" fill="#e15b7d" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+                    <path d="M25 32 Q16 26 12 31 M24 37 Q15 36 12 42" stroke="#111827" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                    <path d="M91 32 Q100 26 104 31 M92 37 Q101 36 104 42" stroke="#111827" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                    <!-- 白胖身體 -->
+                    <path d="M34 94 C28 60 32 26 58 26 C84 26 88 60 82 94 Z" fill="#ffffff" stroke="#111827" stroke-width="4.5" stroke-linejoin="round"/>
+                    <!-- 淺藍袖口 -->
+                    <path d="M74 62 Q89 62 90 79 L78 82 Z" fill="#9cc6d8" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- 雙手 -->
+                    <ellipse cx="32" cy="76" rx="9" ry="7" fill="#ffffff" stroke="#111827" stroke-width="3.5"/>
+                    <ellipse cx="86" cy="80" rx="9" ry="7" fill="#ffffff" stroke="#111827" stroke-width="3.5"/>
+                    <!-- 可愛表情 -->
+                    <path d="M46 46 L53 49 M71 45 L64 49" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="48" cy="54" r="3" fill="#111827"/>
+                    <circle cx="67" cy="54" r="3" fill="#111827"/>
+                    <circle cx="58" cy="59" r="1.5" fill="#111827"/>
+                    <path d="M56 64 L66 64 L62 72 Z" fill="#ffffff" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+                    <text x="58" y="88" font-size="8" text-anchor="middle" fill="#111827" font-family="sans-serif" font-weight="bold">PLLI</text>
+                </svg>
+            `;
+        }
+
+        function renderMembersPage() {
+            const grid = document.getElementById('membersGrid');
+            if (!grid) return;
+
+            grid.innerHTML = MEMBERS.map((m) => {
+                const heartSvg = m.isFan ? '' : buildPixelHeartSvg(PLAVE_HEART_COLORS[m.heartIndex] || PLAVE_HEART_COLORS[2], 18);
+                return `
+                    <button type="button" onclick="openMemberDetail('${m.id}')"
+                        class="group pixel-panel rounded-2xl p-5 text-left flex flex-col items-center gap-4 hover:-translate-y-1 transition-all duration-200 cursor-pointer w-full"
+                        style="border-color:${m.color}99; background:linear-gradient(155deg, ${m.bgFrom}e6, ${m.bgTo}d6);">
+                        <div class="w-full flex items-center justify-between text-[10px] font-pixel-en">
+                            <span class="px-2 py-0.5 rounded bg-slate-950/70 border" style="border-color:${m.color}; color:${m.color};">
+                                ${m.isFan ? 'FANDOM' : 'MEMBER'}
+                            </span>
+                            <span class="text-slate-200 font-sans text-xs">${m.isFan ? '紀念日 ' : '生日 '}${m.birthday}</span>
+                        </div>
+
+                        <div class="relative w-32 h-32 rounded-2xl bg-slate-950/55 border-3 flex items-center justify-center shadow-inner overflow-hidden group-hover:scale-105 transition"
+                             style="border-color:${m.color};">
+                            <img src="${m.avatarUrl}" alt="${m.displayName}"
+                                 class="w-full h-full object-cover"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                            <div class="hidden w-full h-full flex items-center justify-center">
+                                ${m.isFan ? buildPlliAvatarSvg() : `<span class="text-6xl">${m.animal}</span>`}
+                            </div>
+                        </div>
+
+                        <div class="text-center space-y-1.5 w-full">
+                            <div class="text-base sm:text-lg font-bold text-white flex items-center justify-center gap-1.5 flex-wrap">
+                                <span>${m.displayName}</span>
+                                ${m.isFan ? '' : `<span aria-hidden="true">${m.animal}</span>${heartSvg}`}
+                            </div>
+                            <div class="text-xs sm:text-sm font-bold px-2 py-1 rounded-lg bg-slate-950/50 border border-white/10" style="color:${m.color};">
+                                ${m.point1}
+                            </div>
+                            <div class="text-[11px] text-slate-300/80 pt-0.5">點擊查看更多介紹 ▾</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openMemberDetail(memberId) {
+            try {
+                const m = MEMBERS.find(x => x.id === memberId);
+                const modal = document.getElementById('memberDetailModal');
+                const card = document.getElementById('memberDetailCard');
+                if (!m || !modal || !card) return;
+
+                const heartSvg = m.isFan ? '' : buildPixelHeartSvg(PLAVE_HEART_COLORS[m.heartIndex] || PLAVE_HEART_COLORS[2], 20);
+                playSfx('open');
+                card.style.borderColor = m.color;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-pixel-en px-2 py-0.5 rounded bg-slate-900 border" style="border-color:${m.color}; color:${m.color};">
+                                ${m.isFan ? 'OFFICIAL FANDOM' : 'PLAVE PROFILE'}
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-bold text-white mt-2 flex items-center gap-1.5 flex-wrap">
+                                <span>${m.displayName}</span>
+                                ${m.isFan ? '' : `<span aria-hidden="true">${m.animal}</span>${heartSvg}`}
+                            </h3>
+                        </div>
+                        <button type="button" onclick="closeMemberDetail()"
+                            class="w-9 h-9 shrink-0 rounded-xl bg-slate-900 border-2 border-white/60 text-white font-bold hover:bg-pink-500/30 transition">✕</button>
+                    </div>
+
+                    <div class="w-full py-4 rounded-2xl border-2 flex items-center justify-center"
+                         style="border-color:${m.color}88; background:linear-gradient(145deg, ${m.bgFrom}, ${m.bgTo});">
+                        <div class="w-40 h-40 rounded-2xl overflow-hidden border-3 bg-slate-950/60 flex items-center justify-center shadow-lg" style="border-color:${m.color};">
+                            <img src="${m.avatarUrl}" alt="${m.displayName}"
+                                 class="w-full h-full object-cover"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                            <div class="hidden w-full h-full flex items-center justify-center">
+                                ${m.isFan ? buildPlliAvatarSvg() : `<span class="text-7xl">${m.animal}</span>`}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid ${m.isFan ? 'grid-cols-1' : 'grid-cols-2'} gap-3 text-xs">
+                        <div class="rounded-xl bg-slate-950/75 border border-white/15 p-3">
+                            <div class="text-slate-400">${m.isFan ? '官方紀念日' : '生日'}</div>
+                            <div class="font-bold text-white mt-0.5">${m.birthday}</div>
+                        </div>
+                        ${m.isFan ? '' : `
+                            <div class="rounded-xl bg-slate-950/75 border border-white/15 p-3">
+                                <div class="text-slate-400">代表動物與愛心</div>
+                                <div class="font-bold text-white mt-0.5 flex items-center gap-1.5">
+                                    <span class="text-base">${m.animal}</span>
+                                    ${heartSvg}
+                                </div>
+                            </div>
+                        `}
+                    </div>
+
+                    <div class="rounded-xl bg-slate-950/80 border border-white/15 p-4 text-sm text-slate-200 leading-relaxed space-y-2.5">
+                        <div class="flex items-start gap-2">
+                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">1</span>
+                            <span class="font-bold text-white">${m.point1}</span>
+                        </div>
+                        <div class="flex items-start gap-2 pt-2 border-t border-white/10">
+                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">2</span>
+                            <span class="font-bold text-pink-200">${m.point2}</span>
+                        </div>
+                        <div class="flex items-start gap-2 pt-2 border-t border-white/10">
+                            <span class="shrink-0 font-pixel-en text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border mt-0.5" style="border-color:${m.color}; color:${m.color};">3</span>
+                            <span class="text-slate-200">${m.point3}</span>
+                        </div>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('member-open');
+            } catch (err) {
+                console.error('開啟成員檔案失敗：', err);
+            }
+        }
+
+        function closeMemberDetail() {
+            const modal = document.getElementById('memberDetailModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('member-open');
+        }
+
+        /* =====================================================================
+           12. 小卡視覺產生器（支援本機圖片、自動偵測橫式/正方形梗圖加框、.mov 影片點擊播放）
+           ===================================================================== */
+        function onCardImgLoad(img, cardId) {
+            if (!img || !img.naturalWidth || !img.naturalHeight) return;
+            const card = CARDS.find(c => c.id === cardId);
+            if (!card) return;
+
+            const ratio = img.naturalWidth / img.naturalHeight;
+            let layout = 'portrait';
+            if (card.isMeme) {
+                // 梗圖：若為寬橫圖走橫式；若為正方形或不符合卡片比例，置中加上邊框
+                if (ratio >= 1.25) {
+                    layout = 'landscape';
+                } else if (ratio >= 0.85) {
+                    layout = 'square-framed';
+                } else {
+                    layout = 'portrait';
+                }
+            } else {
+                // 一般小卡：寬大於高（橫式圖）標記為 landscape
+                if (ratio >= 1.18) {
+                    layout = 'landscape';
+                }
+            }
+
+            cardMediaLayout[cardId] = layout;
+
+            // 即時套用對應視覺（正方形梗圖套邊框、圖鑑與放大檢視套橫式）
+            const visualRoot = img.closest('.card-visual-root');
+            if (visualRoot) {
+                if (layout === 'square-framed') {
+                    visualRoot.classList.add('meme-framed-stage');
+                    const frameBox = visualRoot.querySelector('.card-img-frame');
+                    if (frameBox) frameBox.className = 'card-img-frame meme-framed-box';
+                    img.className = 'w-full h-auto max-h-full object-contain rounded-md block';
+                } else {
+                    visualRoot.classList.remove('meme-framed-stage');
+                    const frameBox = visualRoot.querySelector('.card-img-frame');
+                    if (frameBox) frameBox.className = 'card-img-frame w-full h-full';
+                    img.className = 'w-full h-full object-cover block';
+                }
+            }
+
+            // 若在圖鑑格內，更新外框比例為橫式（選項 A：維持同格內改橫式比例）
+            const dexFrame = img.closest('.dex-card-frame');
+            if (dexFrame) {
+                dexFrame.classList.toggle('aspect-[4.2/3]', layout === 'landscape');
+                dexFrame.classList.toggle('aspect-[3/4.2]', layout !== 'landscape');
+            }
+
+            // 若正在放大預覽該張卡片，即時切換預覽框為橫式
+            const previewBox = img.closest('#previewCardBox');
+            if (previewBox) {
+                previewBox.classList.toggle('is-landscape', layout === 'landscape');
+            }
+
+            // 若在抽卡結果中且該張已翻開，切換為橫式
+            const slot = img.closest('.card-3d-slot');
+            if (slot && slot.querySelector('.card-3d-inner.is-flipped')) {
+                slot.classList.toggle('is-landscape-revealed', layout === 'landscape');
+            }
+        }
+
+        function toggleCardVideoPlay(ev, videoId) {
+            if (ev) ev.stopPropagation();
+            const vid = document.getElementById(videoId);
+            if (!vid) return;
+            try {
+                if (vid.paused) {
+                    pauseAllCardVideos();
+                    vid.play().catch(() => {});
+                } else {
+                    vid.pause();
+                }
+            } catch (_) {}
+        }
+
+        function handleCardVideoState(vid, overlayId, isPlayingNow) {
+            const ov = document.getElementById(overlayId);
+            if (ov) ov.classList.toggle('opacity-0', isPlayingNow);
+            if (ov) ov.classList.toggle('pointer-events-none', isPlayingNow);
+            if (isPlayingNow) {
+                duckBgmForVideo();
+            } else {
+                restoreBgmAfterVideo();
+            }
+        }
+
+        function buildCardVisualHtml(card, mode = 'dex', uniqueSuffix = '') {
+            // mode: 'dex'（圖鑑縮圖） | 'gacha'（抽卡翻牌正面） | 'preview'（圖鑑放大預覽）
+            const fallbackHtml = `
+                <div class="hidden card-fallback w-full h-full flex flex-col items-center justify-center p-3 text-center select-none"
+                     style="background: radial-gradient(circle at 50% 35%, ${card.color}44, #120c32 68%, #070518 100%);">
+                    <div class="text-4xl mb-2">${card.isVideo ? '🎬' : card.isMeme ? '❓' : '✨'}</div>
+                    <div class="text-xs font-bold text-white leading-snug break-words px-1">${card.name}</div>
+                    <div class="text-[9px] text-slate-300/80 mt-1.5 break-all">${ASSET_ROOT_DIR}/${card.folder}/${card.fileName}</div>
+                </div>
+            `;
+
+            if (card.isVideo) {
+                if (mode === 'dex') {
+                    // 圖鑑清單中僅呈現影片封面與標籤，點擊卡片後於放大視窗播放
+                    return `
+                        <div class="card-visual-root relative w-full h-full bg-slate-950 overflow-hidden">
+                            <video src="${card.mediaUrl}" preload="metadata" muted playsinline
+                                   class="w-full h-full object-cover pointer-events-none"
+                                   onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"></video>
+                            ${fallbackHtml}
+                            <div class="absolute inset-0 bg-slate-950/30 flex items-center justify-center pointer-events-none">
+                                <div class="w-10 h-10 rounded-full bg-slate-950/80 border-2 border-emerald-300 text-emerald-200 flex items-center justify-center text-sm shadow-lg">
+                                    ▶
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // 抽卡翻開後或圖鑑放大預覽：點擊直接播放影片，播放時自動壓低 BGM 音量
+                const vidDomId = `cardVid_${card.id}_${mode}_${uniqueSuffix}`;
+                const ovDomId = `cardVidOv_${card.id}_${mode}_${uniqueSuffix}`;
+                return `
+                    <div class="card-visual-root relative w-full h-full bg-black overflow-hidden" onclick="event.stopPropagation()">
+                        <video id="${vidDomId}"
+                               src="${card.mediaUrl}"
+                               playsinline
+                               controls
+                               preload="metadata"
+                               class="card-video-el w-full h-full object-contain bg-black"
+                               onplay="handleCardVideoState(this, '${ovDomId}', true)"
+                               onpause="handleCardVideoState(this, '${ovDomId}', false)"
+                               onended="handleCardVideoState(this, '${ovDomId}', false)"
+                               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"></video>
+                        ${fallbackHtml}
+                        <button id="${ovDomId}" type="button"
+                                onclick="toggleCardVideoPlay(event, '${vidDomId}')"
+                                class="absolute inset-0 z-10 bg-slate-950/35 flex flex-col items-center justify-center gap-1.5 transition-opacity cursor-pointer">
+                            <span class="w-12 h-12 rounded-full bg-emerald-400/90 border-2 border-white text-slate-950 flex items-center justify-center text-lg font-bold shadow-[0_0_20px_rgba(52,211,153,0.7)]">
+                                ▶
+                            </span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-950/80 text-emerald-200 border border-emerald-300/60">點擊播放影片</span>
+                        </button>
+                    </div>
+                `;
+            }
+
+            const knownLayout = cardMediaLayout[card.id];
+            const isFramed = knownLayout === 'square-framed';
+
+            return `
+                <div class="card-visual-root relative w-full h-full overflow-hidden ${isFramed ? 'meme-framed-stage' : ''}"
+                     style="background:#0d0924;">
+                    <div class="card-img-frame ${isFramed ? 'meme-framed-box' : 'w-full h-full'}">
+                        <img src="${card.mediaUrl}"
+                             alt="${card.name}"
+                             loading="lazy"
+                             class="${isFramed ? 'w-full h-auto max-h-full object-contain rounded-md block' : 'w-full h-full object-cover block'}"
+                             onload="onCardImgLoad(this, '${card.id}')"
+                             onerror="this.style.display='none'; this.parentElement.nextElementSibling.classList.remove('hidden');">
+                    </div>
+                    ${fallbackHtml}
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           13. 小卡圖鑑頁面與放大 3D 檢視彈窗（依小卡分類名稱篩選）
+           ===================================================================== */
+        let currentPreviewCardId = null;
+        let currentPreviewSource = 'collection'; // 'collection' | 'gacha'
+        let currentPreviewGachaIdx = -1;
+
+        function setCollectionFilter(filter) {
+            playSfx('click');
+            appState.collectionFilter = filter;
+            renderCollectionPage();
+        }
+
+        function renderCollectionFilterBar() {
+            const bar = document.getElementById('collectionFilterBar');
+            if (!bar) return;
+
+            const categories = ['ALL', ...CARD_CATEGORIES.map(g => g.category)];
+            bar.innerHTML = categories.map((cat) => {
+                const label = cat === 'ALL' ? '全部' : cat;
+                const act = appState.collectionFilter === cat;
+                return `
+                    <button type="button" onclick="setCollectionFilter('${cat.replace(/'/g, "\\'")}')"
+                        class="filter-btn px-3 py-1 rounded-lg border-2 text-xs font-bold transition ${
+                            act
+                                ? 'border-cyan-300 bg-cyan-500/30 text-cyan-100 shadow-[0_0_10px_rgba(34,211,238,0.3)]'
+                                : 'border-white/20 bg-slate-900/70 text-slate-300 hover:border-pink-400/60'
+                        }">
+                        ${label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderCollectionPage() {
+            const grid = document.getElementById('collectionGrid');
+            const progressText = document.getElementById('collectionProgressText');
+            const totalText = document.getElementById('totalDrawnText');
+            if (!grid) return;
+
+            renderCollectionFilterBar();
+
+            const ownedUnique = CARDS.filter(c => (appState.collection[c.id] || 0) > 0).length;
+            if (progressText) progressText.textContent = `${ownedUnique} / ${CARDS.length}`;
+            if (totalText) totalText.textContent = String(appState.totalCardsDrawn);
+
+            const filtered = appState.collectionFilter === 'ALL'
+                ? CARDS
+                : CARDS.filter(c => c.category === appState.collectionFilter);
+
+            grid.innerHTML = filtered.map((card) => {
+                const count = appState.collection[card.id] || 0;
+                const isOwned = count > 0;
+                const landscape = isCardLandscape(card);
+
+                if (!isOwned) {
+                    return `
+                        <div class="flex flex-col items-center gap-1.5 opacity-60">
+                            <div class="w-full ${landscape ? 'aspect-[4.2/3]' : 'aspect-[3/4.2]'} rounded-2xl border-3 border-slate-700 bg-slate-950/80 flex flex-col items-center justify-center gap-2 p-2 text-center">
+                                <span class="text-3xl text-slate-600">🔒</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">${card.category}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 font-bold">??? 未解鎖</div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <button type="button" onclick="openCardPreview('${card.id}')"
+                        class="group flex flex-col items-center gap-1.5 text-left w-full cursor-pointer">
+                        <div class="dex-card-frame relative w-full ${landscape ? 'aspect-[4.2/3]' : 'aspect-[3/4.2]'} rounded-2xl overflow-hidden border-3 group-hover:-translate-y-1 transition-all"
+                             style="border-color:${card.color}; box-shadow:0 0 14px ${card.color}44, 0 8px 20px rgba(0,0,0,0.5);">
+                            <!-- 左上角類別標籤 -->
+                            <div class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded bg-slate-950/85 border text-[9px] font-bold max-w-[68%] truncate"
+                                 style="border-color:${card.color}; color:${card.color};">
+                                ${card.category}
+                            </div>
+                            <!-- 右上角重複數量角標 -->
+                            ${count >= 2 ? `
+                                <div class="absolute top-1.5 right-1.5 z-30 px-1.5 py-0.5 rounded-md bg-pink-600 border border-white text-[10px] font-pixel-en text-white shadow">
+                                    x${count}
+                                </div>
+                            ` : ''}
+                            ${buildCardVisualHtml(card, 'dex')}
+                        </div>
+                        <div class="text-xs font-bold text-white truncate max-w-full px-1">${card.name}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function getOwnedCardList() {
+            const list = appState.collectionFilter === 'ALL'
+                ? CARDS
+                : CARDS.filter(c => c.category === appState.collectionFilter);
+            const filteredOwned = list.filter(c => (appState.collection[c.id] || 0) > 0);
+            return filteredOwned.length > 0 ? filteredOwned : CARDS.filter(c => (appState.collection[c.id] || 0) > 0);
+        }
+
+        function openCardPreview(cardId) {
+            const card = CARDS.find(c => c.id === cardId);
+            const count = appState.collection[cardId] || 0;
+            if (!card || count <= 0) return;
+
+            pauseAllCardVideos();
+            currentPreviewSource = 'collection';
+            currentPreviewGachaIdx = -1;
+            currentPreviewCardId = cardId;
+            playSfx('flip');
+            updatePreviewModalContent(card, count);
+
+            const modal = document.getElementById('cardPreviewModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('preview-open');
+            }
+        }
+
+        function openCardPreviewFromGacha(idx) {
+            const card = currentPulledCards[idx];
+            if (!card || !flippedFlags[idx]) return;
+
+            pauseAllCardVideos();
+            currentPreviewSource = 'gacha';
+            currentPreviewGachaIdx = idx;
+            currentPreviewCardId = card.id;
+            playSfx('flip');
+            updatePreviewModalContent(card, appState.collection[card.id] || 1);
+
+            const modal = document.getElementById('cardPreviewModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('preview-open');
+            }
+        }
+
+        function updatePreviewModalContent(card, count) {
+            const box = document.getElementById('previewCardBox');
+            const cat = document.getElementById('previewCardCategory');
+            const cnt = document.getElementById('previewCardCount');
+            const vis = document.getElementById('previewCardVisual');
+            const name = document.getElementById('previewCardName');
+            const meta = document.getElementById('previewCardMeta');
+            const hint = document.getElementById('previewCardHint');
+
+            const landscape = isCardLandscape(card);
+
+            if (box) {
+                box.className = `preview-card-tilt ${landscape ? 'is-landscape' : ''}`;
+                box.style.borderColor = card.color;
+                box.style.boxShadow = `0 0 24px ${card.color}66, 0 16px 34px rgba(0,0,0,0.7)`;
+                box.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            }
+            if (cat) {
+                cat.textContent = card.category;
+                cat.style.borderColor = card.color;
+                cat.style.color = card.color;
+            }
+            if (cnt) {
+                cnt.textContent = `x${count}`;
+            }
+            if (vis) vis.innerHTML = buildCardVisualHtml(card, 'preview', 'modal');
+            if (name) name.textContent = card.name;
+            if (meta) {
+                const owner = MEMBERS.find(m => m.id === card.memberId);
+                meta.textContent = `分類：${card.category} ・ ${owner ? owner.shortName : '團體 / 特別收錄'} ・ 持有 ${count} 張`;
+            }
+            if (hint) {
+                hint.textContent = card.isVideo
+                    ? '點擊播放鍵即可觀看直播經典影片（播放時背景音樂自動變小聲）・支援鍵盤 ← → / Esc'
+                    : '滑鼠移動或拖曳卡片可體驗 3D 雷射反光・支援鍵盤 ← → / Esc';
+            }
+        }
+
+        function stepCardPreview(delta) {
+            if (!currentPreviewCardId) return;
+            pauseAllCardVideos();
+
+            if (currentPreviewSource === 'gacha') {
+                const flippedIndices = currentPulledCards
+                    .map((_, i) => i)
+                    .filter(i => flippedFlags[i]);
+                if (flippedIndices.length <= 1) return;
+                playSfx('click');
+                const curPos = flippedIndices.indexOf(currentPreviewGachaIdx);
+                const nextPos = (curPos + delta + flippedIndices.length) % flippedIndices.length;
+                const nextIdx = flippedIndices[nextPos];
+                const nextCard = currentPulledCards[nextIdx];
+                currentPreviewGachaIdx = nextIdx;
+                currentPreviewCardId = nextCard.id;
+                updatePreviewModalContent(nextCard, appState.collection[nextCard.id] || 1);
+                return;
+            }
+
+            const owned = getOwnedCardList();
+            if (owned.length === 0) return;
+            playSfx('click');
+            const idx = owned.findIndex(c => c.id === currentPreviewCardId);
+            const nextCard = owned[(idx + delta + owned.length) % owned.length];
+            currentPreviewCardId = nextCard.id;
+            updatePreviewModalContent(nextCard, appState.collection[nextCard.id] || 0);
+        }
+
+        function closeCardPreview() {
+            pauseAllCardVideos();
+            currentPreviewCardId = null;
+            currentPreviewSource = 'collection';
+            currentPreviewGachaIdx = -1;
+            const modal = document.getElementById('cardPreviewModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.classList.remove('preview-open');
+            }
+        }
+
+        function initCardPreviewTilt() {
+            const box = document.getElementById('previewCardBox');
+            const glare = document.getElementById('previewHoloGlare');
+            if (!box || !glare) return;
+
+            const applyTilt = (clientX, clientY) => {
+                // 影片卡片播放時避免 3D 劇烈傾斜干擾控制列點擊
+                const curCard = CARDS.find(c => c.id === currentPreviewCardId);
+                if (curCard && curCard.isVideo) {
+                    box.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                    glare.style.opacity = '0';
+                    return;
+                }
+                const rect = box.getBoundingClientRect();
+                const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+                const rx = (0.5 - py) * 22;
+                const ry = (px - 0.5) * 22;
+                box.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.03)`;
+                glare.style.opacity = '0.7';
+                glare.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.6), rgba(34,211,238,0.2) 32%, rgba(244,114,182,0.16) 55%, transparent 72%)`;
+            };
+
+            const resetTilt = () => {
+                box.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+                glare.style.opacity = '0';
+            };
+
+            box.addEventListener('pointermove', (e) => applyTilt(e.clientX, e.clientY));
+            box.addEventListener('pointerleave', resetTilt);
+            box.addEventListener('pointercancel', resetTilt);
+        }
+
+        /* =====================================================================
+           14. 成就系統與右側滑入通知（14 個專屬成就）
+           ===================================================================== */
+        function renderAchievementsPage() {
+            const grid = document.getElementById('achievementsGrid');
+            const progress = document.getElementById('achievementProgressText');
+            if (!grid) return;
+
+            const unlockedCount = ACHIEVEMENTS.filter(a => appState.achievements[a.id]).length;
+            if (progress) progress.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
+
+            grid.innerHTML = ACHIEVEMENTS.map((ach) => {
+                const unlocked = Boolean(appState.achievements[ach.id]);
+                return `
+                    <div class="pixel-panel rounded-2xl p-5 flex items-center gap-4 border-2 transition ${
+                        unlocked
+                            ? 'border-yellow-300/85 bg-gradient-to-r from-yellow-500/15 via-purple-900/50 to-slate-950/80'
+                            : 'border-white/15 opacity-70'
+                    }">
+                        <div class="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-2xl border-2 ${
+                            unlocked ? 'bg-yellow-400/20 border-yellow-300' : 'bg-slate-900 border-slate-700 grayscale'
+                        }">
+                            ${ach.icon}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-base font-bold ${unlocked ? 'text-yellow-200' : 'text-slate-300'}">${ach.title}</span>
+                                <span class="text-[9px] font-pixel-en px-1.5 py-0.5 rounded border ${
+                                    unlocked
+                                        ? 'bg-emerald-500/25 border-emerald-300 text-emerald-200'
+                                        : 'bg-slate-800 border-slate-600 text-slate-400'
+                                }">${unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1">${ach.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function checkAndUnlockAchievements(revealedPackCards = []) {
+            let changed = false;
+            ACHIEVEMENTS.forEach((ach) => {
+                if (!appState.achievements[ach.id] && ach.check(appState, revealedPackCards)) {
+                    appState.achievements[ach.id] = true;
+                    changed = true;
+                    showAchievementToast(ach);
+                }
+            });
+            if (changed) {
+                saveState();
+                playSfx('ach');
+                renderAchievementsPage();
+            }
+        }
+
+        function showAchievementToast(ach) {
+            const stack = document.getElementById('toastStack');
+            if (!stack) return;
+
+            const toast = document.createElement('div');
+            toast.className = 'achievement-toast pointer-events-auto rounded-2xl p-3.5 bg-slate-950/95 border-3 border-yellow-300 shadow-[0_6px_0_#050314,0_0_22px_rgba(253,224,71,0.45)] flex items-center gap-3';
+            toast.innerHTML = `
+                <div class="w-11 h-11 shrink-0 rounded-xl bg-yellow-400/20 border-2 border-yellow-300 flex items-center justify-center text-2xl">
+                    ${ach.icon}
+                </div>
+                <div class="min-w-0">
+                    <div class="font-pixel-en text-[9px] text-yellow-300">ACHIEVEMENT UNLOCKED</div>
+                    <div class="text-sm font-bold text-white truncate">${ach.title}</div>
+                    <div class="text-[10px] text-slate-300 truncate">${ach.desc}</div>
+                </div>
+            `;
+            stack.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('is-leaving');
+                setTimeout(() => toast.remove(), 380);
+            }, 3800);
+        }
+
+        function openResetConfirm() {
+            playSfx('click');
+            const modal = document.getElementById('resetConfirmModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('resetConfirmModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function confirmResetAllData() {
+            appState.collection = {};
+            appState.achievements = {};
+            appState.totalCardsDrawn = 0;
+            saveState();
+            closeResetConfirm();
+            renderCollectionPage();
+            renderAchievementsPage();
+            playSfx('click');
+        }
+
+        /* =====================================================================
+           15. 3D 卡包抽卡與 3 張小卡翻開（權重機率、左上角類別標籤、卡下名稱）
+           ===================================================================== */
+        let packSliced = false;
+        let isSlicingPointer = false;
+        let sliceMinX = Infinity;
+        let sliceMaxX = -Infinity;
+        let sliceProgress = 0;
+        let currentPulledCards = [];
+        let flippedFlags = [false, false, false];
+
+        // 依分類權重抽卡：直播經典機率最小（3%）、MMMM 次低（8%），其餘 7 類均分（各約 12.7%）
+        function rollSingleCardByWeight() {
+            const totalWeight = CARD_CATEGORIES.reduce((sum, g) => sum + g.weight, 0);
+            let roll = Math.random() * totalWeight;
+            let chosenCat = CARD_CATEGORIES[0].category;
+            for (const g of CARD_CATEGORIES) {
+                roll -= g.weight;
+                if (roll <= 0) {
+                    chosenCat = g.category;
+                    break;
+                }
+            }
+            const pool = CARDS.filter(c => c.category === chosenCat);
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function rollThreeCards() {
+            return [
+                rollSingleCardByWeight(),
+                rollSingleCardByWeight(),
+                rollSingleCardByWeight()
+            ];
+        }
+
+        function openGachaModal() {
+            ensureAudioCtx();
+            playSfx('open');
+            resetGachaPack();
+            const modal = document.getElementById('gachaModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('gacha-open');
+            }
+            resizeScytheCanvas();
+        }
+
+        function closeGachaModal() {
+            pauseAllCardVideos();
+            const modal = document.getElementById('gachaModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.classList.remove('gacha-open');
+            }
+            scytheCursor.active = false;
+            clearScytheCanvas();
+        }
+
+        function resetGachaPack() {
+            pauseAllCardVideos();
+            packSliced = false;
+            isSlicingPointer = false;
+            sliceMinX = Infinity;
+            sliceMaxX = -Infinity;
+            sliceProgress = 0;
+            sliceTrail = [];
+            sliceSparks = [];
+            finishSlashAnim = null;
+            scytheCursor.active = false;
+            clearScytheCanvas();
+
+            currentPulledCards = [];
+            flippedFlags = [false, false, false];
+
+            const packStage = document.getElementById('gachaPackStage');
+            const cardsStage = document.getElementById('gachaCardsStage');
+            const packBody = document.getElementById('pack3dBody');
+            const bar = document.getElementById('sliceProgressBar');
+            const pct = document.getElementById('slicePercentText');
+            const hint = document.getElementById('gachaPhaseHint');
+            const flipAllBtn = document.getElementById('flipAllBtn');
+            const drawAgainBtn = document.getElementById('drawAgainBtn');
+
+            if (packStage) packStage.classList.remove('hidden');
+            if (cardsStage) {
+                cardsStage.classList.add('hidden');
+                cardsStage.classList.remove('flex');
+            }
+            if (packBody) {
+                packBody.classList.remove('is-sliced');
+                packBody.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            }
+            if (bar) bar.style.width = '0%';
+            if (pct) pct.textContent = '0%';
+            if (hint) hint.textContent = '按住並橫向劃過卡包頂端虛線，揮舞鐮刀切開卡包！';
+            if (flipAllBtn) flipAllBtn.classList.remove('hidden');
+            if (drawAgainBtn) drawAgainBtn.classList.add('hidden');
+        }
+
+        function openSlicedPackAndShowCards() {
+            if (packSliced) return;
+            packSliced = true;
+            isSlicingPointer = false;
+            playSfx('slice');
+
+            const packBody = document.getElementById('pack3dBody');
+            const bar = document.getElementById('sliceProgressBar');
+            const pct = document.getElementById('slicePercentText');
+            const hint = document.getElementById('gachaPhaseHint');
+
+            if (packBody) packBody.classList.add('is-sliced');
+            if (bar) bar.style.width = '100%';
+            if (pct) pct.textContent = '100%';
+            if (hint) hint.textContent = '卡包已劃開！正在釋放 3 張星際小卡…';
+
+            // 啟動俐落的極簡鐮刀橫斬動畫
+            if (packBody) {
+                const r = packBody.getBoundingClientRect();
+                finishSlashAnim = {
+                    start: performance.now(),
+                    duration: 380,
+                    y: r.top + 74,
+                    xStart: r.left - 55,
+                    xEnd: r.right + 55
+                };
+                spawnSliceSparks(r.left + r.width / 2, r.top + 74, 18);
+            }
+
+            currentPulledCards = rollThreeCards();
+            flippedFlags = [false, false, false];
+
+            setTimeout(() => {
+                const packStage = document.getElementById('gachaPackStage');
+                const cardsStage = document.getElementById('gachaCardsStage');
+                if (packStage) packStage.classList.add('hidden');
+                if (cardsStage) {
+                    cardsStage.classList.remove('hidden');
+                    cardsStage.classList.add('flex');
+                }
+                if (hint) hint.textContent = '點擊卡片一張張翻開！翻開後再點一次卡片即可放大檢視。';
+                scytheCursor.active = false;
+                renderPulledCards();
+            }, 680);
+        }
+
+        function renderPulledCards() {
+            const grid = document.getElementById('gachaCardsGrid');
+            if (!grid) return;
+
+            grid.innerHTML = currentPulledCards.map((card, idx) => `
+                <div class="w-full flex flex-col items-center gap-2.5">
+                    <div id="pulledCardSlot-${idx}" class="card-3d-slot">
+                        <div id="pulledCardInner-${idx}" class="card-3d-inner" onclick="flipSinglePulledCard(${idx})">
+                            <!-- 卡背（維持整張直式小卡滿版尺寸，只顯示 PLAVE、藍紫粉紅黑五個像素愛心與閃爍星星） -->
+                            <div class="card-face card-face-back p-4 text-center">
+                                <div class="absolute inset-0 pointer-events-none">${buildTwinkleStarsHtml('card')}</div>
+                                <div class="relative z-10 flex flex-col items-center justify-center gap-3.5">
+                                    <div class="font-pixel-en text-lg sm:text-xl text-white neon-text tracking-wider">PLAVE</div>
+                                    <div class="flex items-center justify-center gap-1.5">${buildFiveHeartsRowHtml(20)}</div>
+                                </div>
+                            </div>
+                            <!-- 卡面（僅於左上角顯示類別標籤，名稱移至卡框下方；翻開後點擊可放大檢視） -->
+                            <div class="card-face card-face-front"
+                                 title="點擊放大檢視"
+                                 style="border-color:${card.color}; box-shadow:0 0 20px ${card.color}55, 0 14px 30px rgba(0,0,0,0.65);">
+                                <div class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-lg bg-slate-950/85 border text-[10px] sm:text-[11px] font-bold shadow-md backdrop-blur-sm max-w-[calc(100%-48px)] truncate"
+                                     style="border-color: ${card.color}; color: ${card.color};">
+                                    ${card.category}
+                                </div>
+                                <button type="button"
+                                        onclick="event.stopPropagation(); openCardPreviewFromGacha(${idx});"
+                                        title="放大檢視"
+                                        aria-label="放大檢視小卡"
+                                        class="absolute top-2 right-2 z-30 w-7 h-7 rounded-lg bg-slate-950/80 border border-white/60 text-white text-xs flex items-center justify-center hover:bg-cyan-500/40 transition shadow">
+                                    🔍
+                                </button>
+                                ${buildCardVisualHtml(card, 'gacha', String(idx))}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 小卡正下方資訊區（不遮擋卡面，翻開前不提前劇透） -->
+                    <div class="w-full min-h-[48px] text-center px-1 flex flex-col items-center justify-start">
+                        <div id="pulledName-${idx}"
+                             class="text-sm font-bold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] leading-snug break-words opacity-0 translate-y-1 transition-all duration-300 delay-150"></div>
+                        <div id="pulledBadge-${idx}" class="text-[11px] text-yellow-300 mt-0.5 min-h-[16px]"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function flipSinglePulledCard(idx) {
+            const card = currentPulledCards[idx];
+            if (!card) return;
+            // 已翻開的卡片再次點擊即可開啟 3D 放大檢視
+            if (flippedFlags[idx]) {
+                openCardPreviewFromGacha(idx);
+                return;
+            }
+            flippedFlags[idx] = true;
+            playSfx('flip');
+
+            const prevCount = appState.collection[card.id] || 0;
+            appState.collection[card.id] = prevCount + 1;
+            appState.totalCardsDrawn += 1;
+            saveState();
+
+            const inner = document.getElementById(`pulledCardInner-${idx}`);
+            const slot = document.getElementById(`pulledCardSlot-${idx}`);
+            if (inner) inner.classList.add('is-flipped');
+
+            // 橫式圖與直播經典影片：原本呈直式卡背，翻開後平滑轉為橫式顯示
+            if (slot && isCardLandscape(card)) {
+                setTimeout(() => {
+                    slot.classList.add('is-landscape-revealed');
+                }, 180);
+            }
+
+            const nameEl = document.getElementById(`pulledName-${idx}`);
+            if (nameEl) {
+                nameEl.textContent = card.name;
+                nameEl.classList.remove('opacity-0', 'translate-y-1');
+                nameEl.classList.add('opacity-100', 'translate-y-0');
+            }
+
+            const badge = document.getElementById(`pulledBadge-${idx}`);
+            if (badge) {
+                badge.textContent = prevCount === 0
+                    ? '★ NEW 新獲得！（點擊小卡可放大）'
+                    : `🔁 重複小卡 x${prevCount + 1}（點擊可放大）`;
+            }
+
+            renderCollectionPage();
+
+            // 收集目前本包已翻開的所有小卡，用來判斷同包組合成就
+            const revealedPackCards = currentPulledCards.filter((_, i) => flippedFlags[i]);
+            checkAndUnlockAchievements(revealedPackCards);
+
+            if (flippedFlags.every(Boolean)) {
+                const flipAllBtn = document.getElementById('flipAllBtn');
+                const drawAgainBtn = document.getElementById('drawAgainBtn');
+                const hint = document.getElementById('gachaPhaseHint');
+                if (flipAllBtn) flipAllBtn.classList.add('hidden');
+                if (drawAgainBtn) drawAgainBtn.classList.remove('hidden');
+                if (hint) hint.textContent = '🎉 本包 3 張小卡已全部翻開！點擊任一張小卡即可放大檢視。';
+            }
+        }
+
+        function flipAllPulledCards() {
+            currentPulledCards.forEach((_, idx) => {
+                if (!flippedFlags[idx]) {
+                    setTimeout(() => flipSinglePulledCard(idx), idx * 180);
+                }
+            });
+        }
+
+        /* =====================================================================
+           16. 極簡風 PLLI 鐮刀手劃特效（粉柄粗黑框雙色彎刃，清爽粉白紫刀光）
+           ===================================================================== */
+        let scytheCanvas = null;
+        let scytheCtx = null;
+        let sliceTrail = [];
+        let sliceSparks = [];
+        let finishSlashAnim = null;
+        const scytheCursor = { active: false, x: 0, y: 0, vx: 0, angle: -0.25 };
+
+        function resizeScytheCanvas() {
+            if (!scytheCanvas) return;
+            scytheCanvas.width = window.innerWidth;
+            scytheCanvas.height = window.innerHeight;
+        }
+
+        function clearScytheCanvas() {
+            if (scytheCtx && scytheCanvas) {
+                scytheCtx.clearRect(0, 0, scytheCanvas.width, scytheCanvas.height);
+            }
+        }
+
+        function spawnSliceSparks(x, y, count = 4) {
+            const palette = ['#ffffff', '#f9a8d4', '#d8cfe8', '#fde047'];
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 1.8 + Math.random() * 4.5;
+                sliceSparks.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 0.8,
+                    size: 3 + Math.random() * 4,
+                    life: 1,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+        }
+
+        // 繪製參考 PLLI 造型的極簡粉紅直柄＋粗黑框雙色彎刃鐮刀
+        function drawSimplePlliScythe(ctx, x, y, angle = -0.28, scale = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            // 粗黑框粉紅色直柄
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(-88, 56);
+            ctx.lineTo(14, -18);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#f490b6';
+            ctx.lineWidth = 7.5;
+            ctx.beginPath();
+            ctx.moveTo(-88, 56);
+            ctx.lineTo(14, -18);
+            ctx.stroke();
+
+            // 簡潔雙色彎月鐮刀刃（淺灰＋淡紫灰陰影，粗黑外框）
+            ctx.beginPath();
+            ctx.moveTo(8, -16);
+            ctx.quadraticCurveTo(38, 12, 22, 56);
+            ctx.quadraticCurveTo(8, 28, -4, -6);
+            ctx.closePath();
+            ctx.fillStyle = '#e5e7eb';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(8, -14);
+            ctx.quadraticCurveTo(34, 12, 22, 52);
+            ctx.quadraticCurveTo(18, 24, 2, -6);
+            ctx.closePath();
+            ctx.fillStyle = '#d8cfe8';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(8, -16);
+            ctx.quadraticCurveTo(38, 12, 22, 56);
+            ctx.quadraticCurveTo(8, 28, -4, -6);
+            ctx.closePath();
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function initPackSlicingEvents() {
+            scytheCanvas = document.getElementById('scytheCanvas');
+            if (scytheCanvas) {
+                scytheCtx = scytheCanvas.getContext('2d');
+                resizeScytheCanvas();
+            }
+
+            const zone = document.getElementById('packSliceZone');
+            const packBody = document.getElementById('pack3dBody');
+            if (!zone || !packBody) return;
+
+            const updatePackTilt = (cx, cy) => {
+                if (packSliced) return;
+                const r = packBody.getBoundingClientRect();
+                const px = (cx - (r.left + r.width / 2)) / (r.width / 2);
+                const py = (cy - (r.top + r.height / 2)) / (r.height / 2);
+                packBody.style.transform = `rotateX(${-py * 10}deg) rotateY(${px * 12}deg)`;
+            };
+
+            const handleSliceMove = (cx, cy) => {
+                const dx = cx - scytheCursor.x;
+                scytheCursor.vx = dx;
+                scytheCursor.x = cx;
+                scytheCursor.y = cy;
+                scytheCursor.angle = Math.max(-0.8, Math.min(0.45, -0.25 + dx * 0.015));
+                scytheCursor.active = !packSliced;
+
+                updatePackTilt(cx, cy);
+                if (!isSlicingPointer || packSliced) return;
+
+                sliceTrail.push({ x: cx, y: cy, life: 1 });
+                if (sliceTrail.length > 22) sliceTrail.shift();
+
+                const r = packBody.getBoundingClientRect();
+                const cutLineY = r.top + 74;
+                const insideBand = Math.abs(cy - cutLineY) <= 72 && cx >= r.left - 45 && cx <= r.right + 45;
+
+                if (insideBand) {
+                    sliceMinX = Math.min(sliceMinX, cx);
+                    sliceMaxX = Math.max(sliceMaxX, cx);
+                    const span = Math.max(0, sliceMaxX - sliceMinX);
+                    const targetSpan = r.width * 0.56;
+                    sliceProgress = Math.min(100, Math.round((span / targetSpan) * 100));
+
+                    const bar = document.getElementById('sliceProgressBar');
+                    const pct = document.getElementById('slicePercentText');
+                    if (bar) bar.style.width = `${sliceProgress}%`;
+                    if (pct) pct.textContent = `${sliceProgress}%`;
+
+                    spawnSliceSparks(cx, cutLineY, 3);
+                    if (Math.random() < 0.25) playTone(620 + sliceProgress * 3, 0.04, 'triangle', 0.018);
+
+                    if (sliceProgress >= 100) {
+                        openSlicedPackAndShowCards();
+                    }
+                }
+            };
+
+            zone.addEventListener('pointerenter', (e) => {
+                if (packSliced) return;
+                scytheCursor.x = e.clientX;
+                scytheCursor.y = e.clientY;
+                scytheCursor.active = true;
+            });
+
+            zone.addEventListener('pointerleave', () => {
+                if (!isSlicingPointer) {
+                    scytheCursor.active = false;
+                    if (!packSliced) packBody.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                }
+            });
+
+            zone.addEventListener('pointerdown', (e) => {
+                if (packSliced) return;
+                ensureAudioCtx();
+                isSlicingPointer = true;
+                scytheCursor.x = e.clientX;
+                scytheCursor.y = e.clientY;
+                scytheCursor.active = true;
+                try { zone.setPointerCapture(e.pointerId); } catch (_) {}
+                sliceTrail.push({ x: e.clientX, y: e.clientY, life: 1 });
+
+                // 若按下的位置已在切割帶內，立即記錄起點，提升快速劃動的反應靈敏度
+                const r = packBody.getBoundingClientRect();
+                const cutLineY = r.top + 74;
+                if (Math.abs(e.clientY - cutLineY) <= 72 && e.clientX >= r.left - 45 && e.clientX <= r.right + 45) {
+                    sliceMinX = Math.min(sliceMinX, e.clientX);
+                    sliceMaxX = Math.max(sliceMaxX, e.clientX);
+                }
+            });
+
+            zone.addEventListener('pointermove', (e) => {
+                handleSliceMove(e.clientX, e.clientY);
+            });
+
+            const endSlicePointer = (e) => {
+                isSlicingPointer = false;
+                try { zone.releasePointerCapture(e.pointerId); } catch (_) {}
+                if (e.pointerType === 'touch') {
+                    scytheCursor.active = false;
+                }
+            };
+
+            zone.addEventListener('pointerup', endSlicePointer);
+            zone.addEventListener('pointercancel', endSlicePointer);
+
+            // 啟動極簡風 PLLI 鐮刀與刀光渲染迴圈
+            function renderScytheLoop(now) {
+                if (scytheCtx && scytheCanvas) {
+                    scytheCtx.clearRect(0, 0, scytheCanvas.width, scytheCanvas.height);
+
+                    // 1. 繪製清爽粉白紫刀光軌跡
+                    if (sliceTrail.length > 1) {
+                        for (let i = 1; i < sliceTrail.length; i++) {
+                            const prev = sliceTrail[i - 1];
+                            const curr = sliceTrail[i];
+                            const alpha = Math.max(0, curr.life);
+                            scytheCtx.strokeStyle = `rgba(249, 168, 212, ${alpha * 0.75})`;
+                            scytheCtx.lineWidth = Math.max(1.5, alpha * 9);
+                            scytheCtx.lineCap = 'round';
+                            scytheCtx.beginPath();
+                            scytheCtx.moveTo(prev.x, prev.y);
+                            scytheCtx.lineTo(curr.x, curr.y);
+                            scytheCtx.stroke();
+
+                            scytheCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+                            scytheCtx.lineWidth = Math.max(1, alpha * 3.5);
+                            scytheCtx.beginPath();
+                            scytheCtx.moveTo(prev.x, prev.y);
+                            scytheCtx.lineTo(curr.x, curr.y);
+                            scytheCtx.stroke();
+                        }
+                    }
+                    sliceTrail.forEach(p => { p.life -= 0.08; });
+                    sliceTrail = sliceTrail.filter(p => p.life > 0);
+
+                    // 2. 繪製像素星屑火花
+                    for (let i = sliceSparks.length - 1; i >= 0; i--) {
+                        const sp = sliceSparks[i];
+                        sp.x += sp.vx;
+                        sp.y += sp.vy;
+                        sp.vy += 0.09;
+                        sp.life -= 0.035;
+                        if (sp.life <= 0) {
+                            sliceSparks.splice(i, 1);
+                            continue;
+                        }
+                        scytheCtx.globalAlpha = sp.life;
+                        scytheCtx.fillStyle = sp.color;
+                        const s = Math.round(sp.size);
+                        scytheCtx.fillRect(Math.round(sp.x), Math.round(sp.y), s, s);
+                    }
+                    scytheCtx.globalAlpha = 1;
+
+                    // 3. 劃開瞬間的極簡鐮刀橫斬動畫
+                    if (finishSlashAnim) {
+                        const elapsed = now - finishSlashAnim.start;
+                        const t = Math.min(1, elapsed / finishSlashAnim.duration);
+                        const ease = 1 - Math.pow(1 - t, 3);
+                        const sx = finishSlashAnim.xStart + (finishSlashAnim.xEnd - finishSlashAnim.xStart) * ease;
+                        const sy = finishSlashAnim.y;
+
+                        scytheCtx.strokeStyle = `rgba(255, 255, 255, ${1 - t})`;
+                        scytheCtx.lineWidth = 6 * (1 - t * 0.6);
+                        scytheCtx.beginPath();
+                        scytheCtx.moveTo(finishSlashAnim.xStart, sy);
+                        scytheCtx.lineTo(sx, sy);
+                        scytheCtx.stroke();
+
+                        drawSimplePlliScythe(scytheCtx, sx, sy, -0.15 + ease * 0.55, 1.05);
+
+                        if (t >= 1) {
+                            finishSlashAnim = null;
+                        }
+                    } else if (scytheCursor.active && !packSliced) {
+                        // 4. 跟隨游標／手指的極簡粉柄 PLLI 鐮刀
+                        drawSimplePlliScythe(scytheCtx, scytheCursor.x, scytheCursor.y, scytheCursor.angle, 0.92);
+                    }
+                }
+                requestAnimationFrame(renderScytheLoop);
+            }
+            requestAnimationFrame(renderScytheLoop);
+        }
+
+        /* =====================================================================
+           17. 全域快捷鍵與點擊外部收合控制
+           ===================================================================== */
+        function initGlobalShortcuts() {
+            window.addEventListener('resize', () => {
+                resizeScytheCanvas();
+            });
+
+            document.addEventListener('click', (e) => {
+                const dock = document.getElementById('cdDock');
+                if (dock && !dock.contains(e.target) && (appState.cdPinned || appState.cdLidOpen)) {
+                    closeCdDock();
+                }
+
+                const nav = document.getElementById('navContainer');
+                if (nav && !nav.contains(e.target) && appState.navOpen) {
+                    appState.navOpen = false;
+                    nav.classList.remove('is-open');
+                    const icon = document.getElementById('navToggleIcon');
+                    if (icon) icon.textContent = '☰';
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (currentPreviewCardId) {
+                        closeCardPreview();
+                    } else if (document.body.classList.contains('gacha-open')) {
+                        closeGachaModal();
+                    } else {
+                        closeMemberDetail();
+                        closeResetConfirm();
+                    }
+                } else if (currentPreviewCardId) {
+                    if (e.key === 'ArrowLeft') stepCardPreview(-1);
+                    if (e.key === 'ArrowRight') stepCardPreview(1);
+                }
+            });
+        }
+
+        /* =====================================================================
+           18. 固定深空背景：多層次像素閃爍星星與霓虹流星雨
+           ===================================================================== */
+        function initStarfield() {
+            const canvas = document.getElementById('starfieldCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let stars = [];
+            let meteors = [];
+            let nextMeteorTime = performance.now() + 900;
+
+            const starColors = ['#ffffff', '#e0f2fe', '#67e8f9', '#f9a8d4', '#d8b4fe', '#fef08a'];
+
+            function buildStars() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                const count = Math.min(220, Math.max(95, Math.floor((canvas.width * canvas.height) / 7200)));
+                stars = [];
+                for (let i = 0; i < count; i++) {
+                    const roll = Math.random();
+                    stars.push({
+                        x: Math.floor(Math.random() * canvas.width),
+                        y: Math.floor(Math.random() * canvas.height),
+                        size: roll > 0.88 ? 4 : roll > 0.55 ? 3 : 2,
+                        isCross: roll > 0.84,
+                        color: starColors[Math.floor(Math.random() * starColors.length)],
+                        phase: Math.random() * Math.PI * 2,
+                        speed: 0.0012 + Math.random() * 0.0028,
+                        driftY: 0.04 + Math.random() * 0.1
+                    });
+                }
+            }
+
+            function spawnMeteor() {
+                const startX = canvas.width * (0.2 + Math.random() * 0.85);
+                const startY = Math.random() * canvas.height * 0.42;
+                const speed = 7 + Math.random() * 5;
+                meteors.push({
+                    x: startX,
+                    y: startY,
+                    vx: -speed,
+                    vy: speed * (0.42 + Math.random() * 0.25),
+                    length: 55 + Math.random() * 55,
+                    color: Math.random() > 0.45 ? '#67e8f9' : '#f9a8d4',
+                    life: 1,
+                    decay: 0.015 + Math.random() * 0.01
+                });
+            }
+
+            function renderStarfield(now) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 繪製多層次像素星星與十字星芒
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.y -= s.driftY;
+                    if (s.y < -6) {
+                        s.y = canvas.height + 6;
+                        s.x = Math.floor(Math.random() * canvas.width);
+                    }
+                    const twinkle = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(now * s.speed + s.phase));
+                    ctx.globalAlpha = twinkle;
+                    ctx.fillStyle = s.color;
+
+                    const px = Math.round(s.x);
+                    const py = Math.round(s.y);
+                    if (s.isCross) {
+                        // 復古四角像素十字星
+                        const arm = s.size + 1;
+                        ctx.fillRect(px - arm, py, arm * 2 + 2, 2);
+                        ctx.fillRect(px, py - arm, 2, arm * 2 + 2);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(px, py, 2, 2);
+                    } else {
+                        ctx.fillRect(px, py, s.size, s.size);
+                    }
+                }
+
+                // 定時生成霓虹流星
+                if (now >= nextMeteorTime) {
+                    spawnMeteor();
+                    nextMeteorTime = now + 1800 + Math.random() * 2600;
+                }
+
+                // 繪製像素流星與尾跡
+                for (let i = meteors.length - 1; i >= 0; i--) {
+                    const m = meteors[i];
+                    m.x += m.vx;
+                    m.y += m.vy;
+                    m.life -= m.decay;
+                    if (m.life <= 0 || m.x < -120 || m.y > canvas.height + 120) {
+                        meteors.splice(i, 1);
+                        continue;
+                    }
+
+                    const steps = 10;
+                    for (let k = 0; k < steps; k++) {
+                        const frac = k / steps;
+                        const tx = Math.round(m.x - m.vx * frac * 5.2);
+                        const ty = Math.round(m.y - m.vy * frac * 5.2);
+                        const sz = Math.max(2, Math.round((1 - frac) * 5));
+                        ctx.globalAlpha = m.life * (1 - frac);
+                        ctx.fillStyle = k === 0 ? '#ffffff' : m.color;
+                        ctx.fillRect(tx, ty, sz, sz);
+                    }
+                }
+
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(renderStarfield);
+            }
+
+            buildStars();
+            window.addEventListener('resize', buildStars);
+            requestAnimationFrame(renderStarfield);
+        }
+
+        /* =====================================================================
+           19. 藍紫粉紅黑五色像素愛心點擊特效與卡包／卡背星星裝飾
+               （PLAVE_HEART_COLORS、PIXEL_HEART_MAP、buildPixelHeartSvg
+                 已移至第 2 區供成員介紹與小卡共用）
+           ===================================================================== */
+        function buildTwinkleStarsHtml(variant = 'pack') {
+            const presets = variant === 'flap'
+                ? [
+                    { left: '12%', top: '26%', size: 11, color: '#ffffff', delay: '0s', dur: '1.8s' },
+                    { left: '34%', top: '48%', size: 8,  color: '#fde047', delay: '0.5s', dur: '2.2s' },
+                    { left: '66%', top: '30%', size: 10, color: '#e0f2fe', delay: '0.9s', dur: '1.9s' },
+                    { left: '84%', top: '52%', size: 12, color: '#ffffff', delay: '0.3s', dur: '2.4s' }
+                ]
+                : variant === 'card'
+                ? [
+                    { left: '12%', top: '12%', size: 12, color: '#ffffff', delay: '0s', dur: '1.9s' },
+                    { left: '80%', top: '14%', size: 10, color: '#fde047', delay: '0.6s', dur: '2.3s' },
+                    { left: '18%', top: '28%', size: 8,  color: '#67e8f9', delay: '1.1s', dur: '2.1s' },
+                    { left: '78%', top: '32%', size: 9,  color: '#f9a8d4', delay: '0.3s', dur: '1.8s' },
+                    { left: '14%', top: '72%', size: 10, color: '#d8b4fe', delay: '0.8s', dur: '2.4s' },
+                    { left: '82%', top: '76%', size: 12, color: '#ffffff', delay: '0.2s', dur: '2.0s' },
+                    { left: '48%', top: '16%', size: 9,  color: '#67e8f9', delay: '1.3s', dur: '2.5s' },
+                    { left: '46%', top: '82%', size: 11, color: '#fde047', delay: '0.5s', dur: '1.7s' }
+                ]
+                : [
+                    { left: '10%', top: '10%', size: 13, color: '#ffffff', delay: '0s', dur: '1.8s' },
+                    { left: '82%', top: '12%', size: 11, color: '#fde047', delay: '0.5s', dur: '2.2s' },
+                    { left: '22%', top: '26%', size: 9,  color: '#67e8f9', delay: '1.0s', dur: '2.0s' },
+                    { left: '74%', top: '28%', size: 10, color: '#f9a8d4', delay: '0.3s', dur: '2.4s' },
+                    { left: '12%', top: '70%', size: 10, color: '#d8b4fe', delay: '0.7s', dur: '1.9s' },
+                    { left: '84%', top: '74%', size: 13, color: '#ffffff', delay: '0.2s', dur: '2.3s' },
+                    { left: '34%', top: '82%', size: 9,  color: '#fde047', delay: '1.2s', dur: '2.1s' },
+                    { left: '66%', top: '80%', size: 8,  color: '#67e8f9', delay: '0.9s', dur: '1.7s' },
+                    { left: '48%', top: '14%', size: 10, color: '#ffffff', delay: '1.4s', dur: '2.5s' }
+                ];
+
+            return presets.map((st) => `
+                <svg viewBox="0 0 7 7" width="${st.size}" height="${st.size}" shape-rendering="crispEdges"
+                     class="pixel-twinkle-star"
+                     style="left:${st.left}; top:${st.top}; --tw-delay:${st.delay}; --tw-dur:${st.dur};"
+                     aria-hidden="true">
+                    <rect x="3" y="0" width="1" height="7" fill="${st.color}"/>
+                    <rect x="0" y="3" width="7" height="1" fill="${st.color}"/>
+                    <rect x="2" y="2" width="3" height="3" fill="${st.color}" opacity="0.55"/>
+                    <rect x="3" y="3" width="1" height="1" fill="#ffffff"/>
+                </svg>
+            `).join('');
+        }
+
+        function initPackDecor() {
+            const packHearts = document.getElementById('packFiveHearts');
+            const packStars = document.getElementById('packTwinkleLayer');
+            const packFlap = document.getElementById('packTopFlap');
+            if (packHearts) packHearts.innerHTML = buildFiveHeartsRowHtml(25);
+            if (packStars) packStars.innerHTML = buildTwinkleStarsHtml('pack');
+            if (packFlap) packFlap.innerHTML = buildTwinkleStarsHtml('flap');
+        }
+
+        function initHeartClickEffect() {
+            const canvas = document.getElementById('heartClickCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let hearts = [];
+            let animating = false;
+
+            const resizeCanvas = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            function drawCanvasPixelHeart(x, y, unit, colorObj, alpha, scale) {
+                const u = unit * scale;
+                const w = 9 * u;
+                const h = 8 * u;
+                const ox = Math.round(x - w / 2);
+                const oy = Math.round(y - h / 2);
+
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                for (let r = 0; r < PIXEL_HEART_MAP.length; r++) {
+                    const row = PIXEL_HEART_MAP[r];
+                    for (let c = 0; c < row.length; c++) {
+                        const ch = row[c];
+                        if (ch === '.') continue;
+                        ctx.fillStyle = ch === 'O' ? colorObj.outline : ch === 'H' ? colorObj.shine : colorObj.fill;
+                        ctx.fillRect(
+                            Math.round(ox + c * u),
+                            Math.round(oy + r * u),
+                            Math.ceil(u),
+                            Math.ceil(u)
+                        );
+                    }
+                }
+            }
+
+            function renderHearts() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = hearts.length - 1; i >= 0; i--) {
+                    const h = hearts[i];
+                    h.age += 1;
+                    h.x += h.vx + Math.sin(h.age * 0.14 + h.phase) * 0.35;
+                    h.y += h.vy;
+                    h.vy += 0.085; // 輕柔重力弧線
+                    h.life -= h.decay;
+
+                    if (h.life <= 0) {
+                        hearts.splice(i, 1);
+                        continue;
+                    }
+
+                    const popScale = h.age < 7 ? 0.65 + (h.age / 7) * 0.45 : 1.0 - (1 - h.life) * 0.15;
+                    drawCanvasPixelHeart(h.x, h.y, h.unit, h.color, h.life, popScale);
+                }
+
+                ctx.globalAlpha = 1;
+                if (hearts.length > 0) {
+                    requestAnimationFrame(renderHearts);
+                } else {
+                    animating = false;
+                }
+            }
+
+            // 只要點擊或觸控畫面任意位置，即扇形彈出藍、紫、粉、紅、黑五顆像素愛心
+            window.addEventListener('pointerdown', (e) => {
+                const baseX = e.clientX;
+                const baseY = e.clientY;
+                const total = PLAVE_HEART_COLORS.length;
+
+                PLAVE_HEART_COLORS.forEach((colorObj, idx) => {
+                    // 均勻呈扇形向上飛散，確保五個顏色同時清楚可見
+                    const spread = (idx - (total - 1) / 2); // -2, -1, 0, 1, 2
+                    const angle = -Math.PI / 2 + spread * 0.34 + (Math.random() - 0.5) * 0.1;
+                    const speed = 2.7 + Math.abs(spread) * 0.25 + Math.random() * 0.9;
+                    hearts.push({
+                        x: baseX + spread * 6,
+                        y: baseY - 4,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.5,
+                        unit: 2.3 + Math.random() * 0.5,
+                        color: colorObj,
+                        life: 1,
+                        decay: 0.017 + Math.random() * 0.005,
+                        age: 0,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                });
+
+                // 避免連續狂點導致粒子過多
+                if (hearts.length > 150) {
+                    hearts.splice(0, hearts.length - 150);
+                }
+
+                if (!animating) {
+                    animating = true;
+                    requestAnimationFrame(renderHearts);
+                }
+            });
+        }
+
+        window.onload = function () {
+            loadSavedState();
+            initActiveDiscThumb();
+            syncPlayerUI();
+            renderMembersPage();
+            renderCollectionPage();
+            renderAchievementsPage();
+            initPackDecor();
+
+            // 標記預設首頁導覽按鈕
+            document.querySelectorAll('.nav-link-btn').forEach((btn) => {
+                const isAct = btn.dataset.page === 'home';
+                btn.classList.toggle('bg-cyan-500/30', isAct);
+                btn.classList.toggle('border-cyan-300', isAct);
+                btn.classList.toggle('text-cyan-200', isAct);
+            });
+
+            initCdHoverControls();
+            initPackSlicingEvents();
+            initCardPreviewTilt();
+            initGlobalShortcuts();
+            initStarfield();
+            initHeartClickEffect();
+            loadYouTubeApi();
+        };
+    </script>
+</body>
+</html>
